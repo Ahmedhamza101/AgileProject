@@ -1,0 +1,137 @@
+@startuml class
+' Diagramme de classes du domaine — voir docs/01-analyse-cahier-des-charges.md §8
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #3B4A5A
+  HeaderBackgroundColor #DCE6F0
+  ArrowColor #3B4A5A
+}
+skinparam enum {
+  BackgroundColor #FFF6E0
+  BorderColor #8A6D1F
+}
+
+class Utilisateur {
+  - id : Long
+  - nomComplet : String
+  - email : String {unique}
+  - motDePasseHash : String
+  - role : Role
+  - creeLe : LocalDateTime
+}
+
+class Projet {
+  - id : Long
+  - nom : String
+  - description : String
+  - dateDebut : LocalDate
+  - dateFin : LocalDate
+  + ajouterMembre(u : Utilisateur)
+  + retirerMembre(u : Utilisateur)
+  + estMembre(u : Utilisateur) : boolean
+}
+
+class ProductBacklog {
+  - id : Long
+  - nom : String
+  + prioriser(s : PrioritizationStrategy)
+}
+
+class Epic {
+  - id : Long
+  - titre : String
+  - description : String
+}
+
+class UserStory {
+  - id : Long
+  - titre : String
+  - description : String
+  - criteresAcceptation : List<String>
+  - statut : Statut
+  - storyPoints : Integer
+  - valeurMetier : Integer
+  - urgence : Integer
+  - reductionRisque : Integer
+  - moscow : MoSCoW
+  - scorePriorite : Double
+  - termineeLe : LocalDateTime
+  + changerStatut(s : Statut)
+  + lierEpic(e : Epic)
+}
+
+class Sprint {
+  - id : Long
+  - nom : String
+  - objectif : String
+  - dateDebut : LocalDate
+  - dateFin : LocalDate
+  - statut : StatutSprint
+  + demarrer()
+  + cloturer()
+  + ajouterUserStory(us : UserStory)
+  + retirerUserStory(us : UserStory)
+}
+
+class Task {
+  - id : Long
+  - titre : String
+  - description : String
+  - estimationHeures : Integer
+  - statut : Statut
+  + changerStatut(s : Statut)
+  + assigner(dev : Utilisateur)
+}
+
+interface PrioritizationStrategy <<Strategy>> {
+  + technique() : Technique
+  + calculerScore(us : UserStory) : double
+}
+
+enum Role {
+  PRODUCT_OWNER
+  SCRUM_MASTER
+  DEVELOPER
+}
+enum Statut {
+  TO_DO
+  IN_PROGRESS
+  BLOCKED
+  IN_TEST
+  TESTED
+  DONE
+}
+enum StatutSprint {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+enum MoSCoW {
+  MUST_HAVE
+  SHOULD_HAVE
+  COULD_HAVE
+  WONT_HAVE
+}
+
+' --- Relations ---
+Projet "*" --> "1" Utilisateur : owner (PO) >
+Projet "*" -- "*" Utilisateur : membres
+Projet "1" *-- "1" ProductBacklog : possède >
+Projet "1" *-- "*" Sprint : planifie >
+ProductBacklog "1" *-- "*" Epic : contient >
+ProductBacklog "1" *-- "*" UserStory : contient >
+Epic "0..1" o-- "*" UserStory : regroupe >
+Sprint "0..1" o-- "*" UserStory : engage >
+UserStory "1" *-- "*" Task : décomposée en >
+Task "*" --> "0..1" Utilisateur : assignée à >
+ProductBacklog ..> PrioritizationStrategy : utilise >
+
+Utilisateur ..> Role
+UserStory ..> Statut
+UserStory ..> MoSCoW
+Task ..> Statut
+Sprint ..> StatutSprint
+@enduml

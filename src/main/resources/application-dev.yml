@@ -1,0 +1,9 @@
+# Profil dev : PostgreSQL lancé par docker-compose.yml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/agile
+    username: agile
+    password: agile
+  jpa:
+    hibernate:
+      ddl-auto: update
