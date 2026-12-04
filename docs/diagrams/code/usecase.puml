@@ -1,0 +1,92 @@
+@startuml usecase
+' Diagramme de cas d'utilisation — voir docs/01-analyse-cahier-des-charges.md §7
+!pragma layout smetana
+left to right direction
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #FDFDFD
+  BorderColor #3B4A5A
+  ArrowColor #3B4A5A
+}
+skinparam rectangle {
+  BorderColor #3B4A5A
+  BackgroundColor #F4F7FA
+}
+
+actor Visiteur
+actor Utilisateur
+actor "Product Owner" as PO
+actor "Scrum Master" as SM
+actor "Développeur" as DEV
+Utilisateur <|-- PO
+Utilisateur <|-- SM
+Utilisateur <|-- DEV
+
+rectangle "Application de gestion de projets Agile" {
+
+  rectangle "Authentification" {
+    usecase "S'inscrire" as UC_REG
+    usecase "Se connecter" as UC_LOG
+  }
+
+  rectangle "Projet & Product Backlog" {
+    usecase "Gérer projets\net membres" as UC_PRJ
+    usecase "Gérer Epics" as UC_EPIC
+    usecase "Gérer User Stories" as UC_US
+    usecase "Définir critères\nd'acceptation" as UC_AC
+    usecase "Prioriser le backlog" as UC_PRIO
+    usecase "Choisir technique\n(MoSCoW / Valeur-Effort / WSJF)" as UC_TECH
+    usecase "Consulter le backlog\n(filtrer, trier)" as UC_VIEW
+  }
+
+  rectangle "Sprints" {
+    usecase "Gérer sprints\n(créer, démarrer, clôturer)" as UC_SPR
+    usecase "Planifier sprint\n(sélectionner US)" as UC_PLAN
+    usecase "Suivre l'avancement\ndu sprint" as UC_TRACK
+  }
+
+  rectangle "Travail quotidien" {
+    usecase "Gérer tâches" as UC_TASK
+    usecase "Estimer une tâche" as UC_EST
+    usecase "Assigner une tâche" as UC_ASSIGN
+    usecase "Changer statut\n(US / tâche)" as UC_STATUS
+  }
+
+  rectangle "Reporting" {
+    usecase "Consulter burndown\net historique" as UC_REP
+    usecase "Consulter tableau\nde bord personnel" as UC_DASH
+  }
+}
+
+Visiteur --> UC_REG
+Visiteur --> UC_LOG
+
+Utilisateur --> UC_VIEW
+Utilisateur --> UC_STATUS
+Utilisateur --> UC_REP
+Utilisateur --> UC_DASH
+
+PO --> UC_PRJ
+PO --> UC_EPIC
+PO --> UC_US
+PO --> UC_PRIO
+UC_AC .> UC_US : <<extend>>
+UC_PRIO .> UC_TECH : <<include>>
+
+SM --> UC_SPR
+SM --> UC_PLAN
+SM --> UC_TRACK
+SM --> UC_ASSIGN
+SM --> UC_TASK
+UC_PLAN .> UC_VIEW : <<include>>
+
+DEV --> UC_TASK
+DEV --> UC_EST
+DEV --> UC_ASSIGN
+UC_EST .> UC_TASK : <<extend>>
+
+note right of UC_ASSIGN
+  DEV : uniquement à soi-même
+end note
+@enduml
