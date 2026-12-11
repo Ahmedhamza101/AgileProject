@@ -79,7 +79,7 @@ footer{color:var(--mut);font-size:14px}
         <tr><td>Développeur</td><td>Réalise les tâches</td></tr>
       </tbody>
     </table>
-    <p>Un visiteur non connecté peut seulement s'inscrire et se connecter. Chaque utilisateur choisit son rôle à l'inscription.</p>
+    <p>Un visiteur non connecté peut seulement s'inscrire et se connecter. Le rôle n'est pas choisi à l'inscription : il est donné <b>par projet</b>. Celui qui crée un projet en est le Product Owner, et il attribue le rôle Scrum Master ou Développeur aux autres membres. On peut donc être PO d'un projet et développeur d'un autre.</p>
   </div></section>
 
   <section class="step"><div class="num">3</div><div>
@@ -101,7 +101,7 @@ footer{color:var(--mut);font-size:14px}
     <ul>
       <li>qui a le droit de faire quoi ;</li>
       <li><b>37 exigences</b> (FR-01 à FR-37) ;</li>
-      <li><b>25 décisions</b> (D1 à D25) : le sujet se contredisait parfois, chaque problème a été tranché. Par exemple, il n'y avait pas d'entité Projet, on l'a ajoutée (D2) ;</li>
+      <li><b>25 décisions</b> (D1 à D25) : le sujet se contredisait parfois, chaque problème a été tranché. Par exemple, il n'y avait pas d'entité Projet, on l'a ajoutée (D2), et c'est elle qui porte le rôle de chaque membre (D1) ;</li>
       <li>les diagrammes et le plan de travail (jalons M0 à M10).</li>
     </ul>
   </div></section>
@@ -204,14 +204,13 @@ footer{color:var(--mut);font-size:14px}
 <script>
 {
 const W=170,H=70;
-const B={Utilisateur:[40,40,"email · rôle"],Projet:[395,40,"nom · dates · owner"],Sprint:[750,40,"dates · statut"],ProductBacklog:[395,180,"un par projet"],Epic:[40,180,"titre · description"],UserStory:[395,320,"statut · points"],Task:[395,460,"heures · statut"]};
+const B={Utilisateur:[40,40,"nom · email"],Projet:[395,40,"membres → rôle"],Sprint:[750,40,"dates · statut"],ProductBacklog:[395,180,"un par projet"],Epic:[40,180,"titre · description"],UserStory:[395,320,"statut · points"],Task:[395,460,"heures · statut"]};
 const box=n=>{const [x,y,s]=B[n];return `<g><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="3" fill="var(--box)" stroke="var(--ink)" stroke-width="2"/><rect x="${x}" y="${y}" width="${W}" height="6" fill="var(--ink)"/><text x="${x+14}" y="${y+33}" font-size="19" font-weight="800">${n}</text><text x="${x+14}" y="${y+55}" font-size="14" style="fill:var(--mut)">${s}</text></g>`};
 const dia=(x,y,d,fill)=>{const L=16,w=7;const pts={r:[[0,0],[L/2,-w],[L,0],[L/2,w]],l:[[0,0],[-L/2,-w],[-L,0],[-L/2,w]],d:[[0,0],[-w,L/2],[0,L],[w,L/2]]}[d];return `<polygon points="${pts.map(p=>(x+p[0])+','+(y+p[1])).join(' ')}" fill="${fill?'var(--red)':'var(--bg)'}" stroke="${fill?'var(--red)':'var(--ink)'}" stroke-width="2"/>`};
 const path=(p,c)=>`<polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${c||'var(--ink)'}" stroke-width="2"/>`;
 const lab=(x,y,t,a)=>`<text x="${x}" y="${y}" font-size="14" text-anchor="${a||'middle'}">${t}</text>`;
 let g='';
-g+=path([[395,62],[210,62]])+lab(302,54,"owner  * → 1");
-g+=path([[395,92],[210,92]],'var(--mut)')+lab(302,86,"membres  * — *");
+g+=path([[395,75],[210,75]])+lab(302,66,"membres + rôle  * — *");
 g+=path([[581,75],[750,75]],'var(--red)')+dia(565,75,'r',1)+lab(665,66,"1 — *  planifie");
 g+=path([[480,126],[480,180]],'var(--red)')+dia(480,110,'d',1)+lab(490,158,"1 — 1","start");
 g+=path([[379,215],[210,215]],'var(--red)')+dia(395,215,'l',1)+lab(302,206,"1 — *  contient");

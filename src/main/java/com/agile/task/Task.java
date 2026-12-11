@@ -48,10 +48,9 @@ public class Task {
         }
     }
 
-    /** L'assigné est un DEV membre du projet (D13). */
+    /** L'assigné a le rôle DEVELOPER dans le projet de l'US (D1, D13). */
     public void assigner(Utilisateur dev) {
-        if (dev.getRole() != Role.DEVELOPER
-                || !userStory.getBacklog().getProjet().estMembre(dev)) {
+        if (!userStory.getBacklog().getProjet().aLeRole(dev, Role.DEVELOPER)) {
             throw ApiException.conflict("La tâche doit être assignée à un développeur membre du projet");
         }
         assigne = dev;

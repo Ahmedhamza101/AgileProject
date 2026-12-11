@@ -19,7 +19,6 @@ class Utilisateur {
   - nomComplet : String
   - email : String {unique}
   - motDePasseHash : String
-  - role : Role
   - creeLe : LocalDateTime
 }
 
@@ -29,9 +28,12 @@ class Projet {
   - description : String
   - dateDebut : LocalDate
   - dateFin : LocalDate
-  + ajouterMembre(u : Utilisateur)
+  - membres : Map<Utilisateur, Role>
+  + ajouterMembre(u : Utilisateur, r : Role)
   + retirerMembre(u : Utilisateur)
+  + roleDe(u : Utilisateur) : Role
   + estMembre(u : Utilisateur) : boolean
+  + getProductOwner() : Utilisateur
 }
 
 class ProductBacklog {
@@ -117,8 +119,13 @@ enum MoSCoW {
 }
 
 ' --- Relations ---
-Projet "*" --> "1" Utilisateur : owner (PO) >
-Projet "*" -- "*" Utilisateur : membres
+Projet "*" -- "*" Utilisateur : membres (un rôle par projet) >
+note right of Projet
+  Le rôle est porté par le projet (D1) :
+  un même utilisateur peut être PO d'un projet
+  et DEV d'un autre. Exactement un
+  PRODUCT_OWNER par projet (D22).
+end note
 Projet "1" *-- "1" ProductBacklog : possède >
 Projet "1" *-- "*" Sprint : planifie >
 ProductBacklog "1" *-- "*" Epic : contient >
@@ -129,7 +136,7 @@ UserStory "1" *-- "*" Task : décomposée en >
 Task "*" --> "0..1" Utilisateur : assignée à >
 ProductBacklog ..> PrioritizationStrategy : utilise >
 
-Utilisateur ..> Role
+Projet ..> Role
 UserStory ..> Statut
 UserStory ..> MoSCoW
 Task ..> Statut

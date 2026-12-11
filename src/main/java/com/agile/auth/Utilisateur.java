@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/** Le rôle n'est pas ici : il dépend du projet (voir {@code Projet.membres}, D1). */
 @Entity
 @Getter
 @Setter
@@ -26,10 +27,6 @@ public class Utilisateur {
 
     @Column(nullable = false)
     private String motDePasseHash;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Role role;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

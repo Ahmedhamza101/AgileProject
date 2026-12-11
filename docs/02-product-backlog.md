@@ -53,7 +53,7 @@ Jalon **M0b — Modélisation**. Chaque exigence fonctionnelle `FR-xx` du docume
 
 **Total : 37 stories, 107 points** (Must : 26 stories, 73 points ; Should : 9 stories, 26 points ; Could : 2 stories, 8 points ; Won't : aucune).
 
-Hors périmètre (**Won't** en v1, voir les décisions du document 01) : rôle par projet (D1), dépendances entre US (D11), modèle de compétences pour l'assignation (D13), frontend (D17).
+Hors périmètre (**Won't** en v1, voir les décisions du document 01) : dépendances entre US (D11), modèle de compétences pour l'assignation (D13), frontend (D17).
 
 ---
 
@@ -62,47 +62,47 @@ Hors périmètre (**Won't** en v1, voir les décisions du document 01) : rôle p
 ### Epic 1 — Authentification et rôles
 
 **US-01 — S'inscrire** · Must · 3 pts · FR-01
-> En tant que **visiteur**, je veux **créer un compte avec mon nom, mon email, un mot de passe et mon rôle** afin de **pouvoir utiliser l'application**.
+> En tant que **visiteur**, je veux **créer un compte avec mon nom, mon email et un mot de passe** afin de **pouvoir utiliser l'application**.
 - Étant donné des données valides, quand je m'inscris, alors je reçois 201 et le mot de passe est stocké haché (BCrypt), jamais renvoyé.
 - Étant donné un email déjà utilisé, quand je m'inscris, alors je reçois 409.
 - Étant donné un email invalide ou un champ vide, alors je reçois 400 avec les erreurs par champ.
 
 **US-02 — Se connecter** · Must · 3 pts · FR-02
 > En tant que **visiteur**, je veux **me connecter avec mon email et mon mot de passe** afin de **recevoir un jeton JWT**.
-- Étant donné des identifiants corrects, alors je reçois 200 et un JWT valable 24 h qui contient mon rôle.
+- Étant donné des identifiants corrects, alors je reçois 200 et un JWT valable 24 h qui m'identifie (il ne contient pas de rôle : le rôle dépend du projet, D1).
 - Étant donné un mauvais mot de passe ou un email inconnu, alors je reçois 401 (même message dans les deux cas).
 
 **US-03 — Accès protégé** · Must · 5 pts · FR-03
 > En tant qu'**utilisateur**, je veux **que l'API soit protégée par JWT et par rôle** afin de **que personne n'agisse à ma place ni hors de ses droits**.
 - Sans jeton, ou avec un jeton invalide ou expiré, tout endpoint autre que l'inscription et la connexion répond 401.
-- Avec un rôle qui n'a pas le droit (matrice des droits, §1 du document 01), l'endpoint répond 403.
+- Si mon rôle **dans le projet visé** n'a pas le droit (matrice des droits, §1 du document 01), l'endpoint répond 403.
 
 **US-04 — Consulter son profil** · Must · 1 pt · FR-04
-> En tant qu'**utilisateur connecté**, je veux **consulter mon profil** afin de **vérifier mes informations et mon rôle**.
-- `GET /api/me` renvoie mon nom, mon email et mon rôle, sans mot de passe.
+> En tant qu'**utilisateur connecté**, je veux **consulter mon profil** afin de **vérifier mes informations**.
+- `GET /api/me` renvoie mon nom et mon email, sans mot de passe.
 
 ### Epic 2 — Projets et Product Backlog
 
 **US-05 — Créer un projet** · Must · 3 pts · FR-05
-> En tant que **Product Owner**, je veux **créer un projet avec un nom, une description et des dates** afin de **démarrer son Product Backlog**.
-- Le projet créé a son Product Backlog (1-1) et j'en suis l'owner.
+> En tant qu'**utilisateur connecté**, je veux **créer un projet avec un nom, une description et des dates** afin de **démarrer son Product Backlog**.
+- Le projet créé a son Product Backlog (1-1) et j'en deviens le Product Owner (D1, D22).
 - La date de fin est facultative ; si elle est donnée, elle est après la date de début (sinon 400).
-- Un SM ou un DEV qui crée un projet reçoit 403.
 
 **US-06 — Modifier ou supprimer un projet** · Must · 3 pts · FR-06
-> En tant que **Product Owner owner du projet**, je veux **modifier ou supprimer mon projet** afin de **le tenir à jour**.
-- Seul l'owner peut modifier ou supprimer (sinon 403).
+> En tant que **Product Owner du projet**, je veux **modifier ou supprimer mon projet** afin de **le tenir à jour**.
+- Seul le PO du projet peut modifier ou supprimer (sinon 403).
 - La suppression supprime le backlog, les Epics, les US, les sprints et les tâches (D18).
 
 **US-07 — Lister et consulter ses projets** · Must · 2 pts · FR-07
-> En tant qu'**utilisateur**, je veux **voir la liste des projets dont je suis owner ou membre** afin de **accéder à mon travail**.
-- La liste ne contient que mes projets, paginée (20 par défaut).
-- Consulter un projet dont je ne suis ni owner ni membre renvoie 403 (D21).
+> En tant qu'**utilisateur**, je veux **voir la liste des projets dont je suis membre, avec mon rôle dans chacun** afin de **accéder à mon travail**.
+- La liste ne contient que mes projets, paginée (20 par défaut), et indique mon rôle dans chaque projet.
+- Consulter un projet dont je ne suis pas membre renvoie 403 (D21).
 
 **US-08 — Gérer les membres** · Must · 3 pts · FR-08
-> En tant que **Product Owner owner du projet**, je veux **ajouter ou retirer des Scrum Masters et des développeurs** afin de **constituer l'équipe**.
-- Seuls des SM et des DEV peuvent être ajoutés ; ajouter un PO renvoie 409 (D22).
-- Un membre retiré n'a plus accès au projet.
+> En tant que **Product Owner du projet**, je veux **ajouter ou retirer des membres et leur donner le rôle Scrum Master ou développeur dans ce projet** afin de **constituer l'équipe**.
+- Je choisis le rôle de chaque membre (SM ou DEV) ; ajouter un second PO renvoie 409 (D22).
+- Je peux changer le rôle d'un membre ; ce rôle ne vaut que pour ce projet (D1).
+- Un membre retiré n'a plus accès au projet ; le PO ne peut pas être retiré (409).
 
 **US-09 — Filtrer, trier et paginer les US** · Should · 5 pts · FR-09
 > En tant qu'**utilisateur membre**, je veux **filtrer les US du backlog par statut, Epic, sprint (ou « sans sprint ») et texte, puis les trier et les paginer** afin de **trouver rapidement une story**.

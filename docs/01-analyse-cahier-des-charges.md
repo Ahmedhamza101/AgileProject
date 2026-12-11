@@ -15,11 +15,14 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 | **Scrum Master (SM)** | Gère les sprints et suit l'avancement des tâches. |
 | **Développeur (DEV)** | Met à jour les tâches et l'avancement des User Stories. |
 
-### Matrice des droits (voir décisions D6, D7, D21, D22, D25)
+### Matrice des droits (voir décisions D1, D6, D7, D21, D22, D25)
+
+Les rôles PO, SM et DEV sont **attribués par projet** (D1) : chaque colonne se lit « l'utilisateur qui a ce rôle **dans le projet concerné** ». Un même utilisateur peut être PO d'un projet et DEV d'un autre.
 
 | Action | PO | SM | DEV |
 |---|:-:|:-:|:-:|
-| Créer, modifier ou supprimer un projet (et son Product Backlog), gérer ses membres | ✅ | ❌ | ❌ |
+| Créer un projet : tout utilisateur connecté, qui en devient le PO | — | — | — |
+| Modifier ou supprimer un projet (et son Product Backlog), gérer ses membres et leur rôle | ✅ | ❌ | ❌ |
 | Créer, modifier ou supprimer des Epics | ✅ | ❌ | ❌ |
 | Créer, modifier ou supprimer des US, définir les critères d'acceptation | ✅ | ❌ | ❌ |
 | Prioriser le backlog (saisir les facteurs de valeur, lancer le calcul) | ✅ | ❌ | ❌ |
@@ -30,7 +33,7 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 | Créer, modifier, estimer ou supprimer des tâches | ❌ | ✅ | ✅ |
 | Assigner une tâche | ❌ | ✅ | ✅ (à soi-même) |
 | Changer le statut d'une tâche | ❌ | ✅ | ✅ |
-| Consulter le backlog, les sprints, le reporting (projets dont il est owner ou membre) | ✅ | ✅ | ✅ |
+| Consulter le backlog, les sprints, le reporting (projets dont il est membre) | ✅ | ✅ | ✅ |
 | Tableau de bord personnel | ✅ | ✅ | ✅ |
 
 ---
@@ -40,18 +43,18 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 ### 2.1 Authentification et rôles
 | ID | Exigence | Acteur | Source |
 |---|---|---|---|
-| FR-01 | S'inscrire (nom, email, mot de passe, rôle) | Visiteur | §7 |
+| FR-01 | S'inscrire (nom, email, mot de passe) | Visiteur | §7 |
 | FR-02 | Se connecter avec email et mot de passe, et recevoir un JWT | Visiteur | §5.1, §7 |
-| FR-03 | Protéger tous les endpoints (hors inscription et connexion) par JWT et par rôle | Système | §5.1, §7 |
+| FR-03 | Protéger tous les endpoints (hors inscription et connexion) par JWT, puis par rôle dans le projet visé (D1) | Système | §5.1, §7 |
 | FR-04 | Consulter son profil (`/me`) | Tous | §7 |
 
 ### 2.2 Projets et Product Backlog
 | ID | Exigence | Acteur | Source |
 |---|---|---|---|
-| FR-05 | Créer un projet (nom, description, dates), ce qui crée son Product Backlog | PO | §4.1 (D2) |
+| FR-05 | Créer un projet (nom, description, dates), ce qui crée son Product Backlog ; le créateur en devient le PO | Tous | §4.1 (D1, D2) |
 | FR-06 | Modifier ou supprimer un projet et son Product Backlog | PO | §4.1 |
 | FR-07 | Lister et consulter les projets dont on est membre | Tous | §4.1 |
-| FR-08 | Ajouter ou retirer des membres (SM, DEV) d'un projet | PO | implicite (D2) |
+| FR-08 | Ajouter ou retirer des membres d'un projet et choisir leur rôle (SM ou DEV) | PO | implicite (D1, D2, D22) |
 | FR-09 | Lister les US d'un backlog avec **filtres** (statut, epic, sprint ou « sans sprint », texte), **tri** et **pagination** | Tous | §6.3 |
 
 ### 2.3 Epics
@@ -104,7 +107,7 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 | FR-33 | Données du **burndown chart** d'un sprint (story points restants par jour) | Tous | §8 |
 | FR-34 | Progression d'un sprint (% de points terminés, tâches par statut) | Tous | §8 |
 | FR-35 | Historique des sprints : US terminées, en cours, à venir | Tous | §8 |
-| FR-36 | Tableau de bord personnel (indicateurs selon le rôle) | Tous | §8 |
+| FR-36 | Tableau de bord personnel (indicateurs selon le rôle dans chaque projet) | Tous | §8 |
 
 ---
 
@@ -133,7 +136,7 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 | Schéma | — | Généré par Hibernate (`ddl-auto=update` en dev, `create-drop` en tests), sans Flyway |
 | Persistance | Spring Data JPA (cours) | `JpaRepository`, *query methods*, `@Query`, `Pageable` |
 | Transactions | Spring Transaction Management | `@Transactional` sur les services, `readOnly = true` pour les lectures |
-| Sécurité | Spring Security, JWT, rôles | Filtre JWT, `@EnableMethodSecurity` et `@PreAuthorize` |
+| Sécurité | Spring Security, JWT, rôles | Filtre JWT pour l'authentification. Le rôle dépend du projet (D1) : il est vérifié dans les services avec `Projet.roleDe(utilisateur)` (ou `@PreAuthorize` appelant un bean dédié) |
 | Mapping | DTO et MapStruct (cours) | Un DTO par cas d'utilisation, mappers `componentModel = "spring"` |
 | Tests | JUnit, Mockito | Voir NFR-08 |
 
@@ -168,8 +171,8 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 
 | # | Ambiguïté ou contradiction | Décision |
 |---|---|---|
-| D1 | **Rôle global ou par projet ?** §7 associe le rôle à l'inscription, mais un utilisateur pourrait être PO d'un projet et DEV d'un autre. | **Rôle global**, stocké dans `Utilisateur` et placé dans le JWT. C'est plus simple et cohérent avec §7. Le rôle par projet est écarté. |
-| D2 | **Pas d'entité « Projet »**, alors que NFR-05 parle de « nombreux projets ». | Ajout d'une entité **`Projet`** (nom, description, dates, `owner` PO, `membres`). Elle possède **un** Product Backlog (1-1) et ses sprints. Les membres servent à cloisonner l'accès et l'assignation. |
+| D1 | **Rôle global ou par projet ?** §7 associe le rôle à l'inscription, mais un utilisateur pourrait être PO d'un projet et DEV d'un autre. | **Rôle par projet.** Il n'est pas stocké dans `Utilisateur` mais dans `Projet.membres : Map<Utilisateur, Role>` (table `projet_membre(projet_id, utilisateur_id, role)`), donc un seul rôle par utilisateur et par projet. Le JWT ne contient que l'identité : les droits se vérifient sur le projet concerné. |
+| D2 | **Pas d'entité « Projet »**, alors que NFR-05 parle de « nombreux projets ». | Ajout d'une entité **`Projet`** (nom, description, dates, `membres` avec leur rôle). Elle possède **un** Product Backlog (1-1) et ses sprints. Les membres servent à cloisonner l'accès et l'assignation. |
 | D3 | **SprintBacklog ou Sprint ?** §6.1 parle de *SprintBacklog*, §4.4 de « Sprints (Sprint 1, Sprint 2) ». | **Une seule entité `Sprint`**, qui *est* le sprint backlog. On ajoute des dates et un statut (PLANNED, ACTIVE, CLOSED), indispensables pour le burndown. |
 | D4 | **Tâches rattachées au sprint et à l'US ?** §6.1 : « SprintBacklog : liste des Tasks » ; §6.2 : Task appartient à une UserStory. | Une tâche appartient **uniquement à une US**. Les tâches d'un sprint se déduisent par `sprint → US → tâches`, ce qui évite une double clé incohérente. |
 | D5 | **Statuts contradictoires.** §2 en donne 6 (To Do, In Progress, Blocked, In Test, Tested, Done), §4.4 en donne 3. | **Un seul enum `Statut` à 6 valeurs**, partagé par les US et les tâches. Les 3 statuts de §4.4 en sont un sous-ensemble. Transitions libres, sauf la règle D24. |
@@ -182,17 +185,17 @@ Les références `§x.y` renvoient aux sections du cahier des charges.
 | D12 | Formules des techniques : non précisées. | **MoSCoW** : MUST > SHOULD > COULD > WONT, départage par `valeurMetier`. **Valeur/Effort** : `valeurMetier / storyPoints`. **WSJF** : `(valeurMetier + urgence + reductionRisque) / storyPoints`. Échelle 1 à 10 (Fibonacci pour les points). |
 | D13 | **« Affecter selon disponibilité et compétences »** (§2) : aucune donnée prévue. | **Assignation manuelle** (SM, ou DEV pour lui-même) à un DEV membre du projet. La « disponibilité » s'affiche comme le nombre de tâches ouvertes par DEV. Les compétences ne sont pas modélisées en v1. |
 | D14 | Le **burndown** suppose un historique, absent du modèle. | Horodatage `termineeLe` sur l'US, renseigné quand elle passe à DONE (et remis à zéro sinon). Le burndown se **calcule en story points** : points du sprint moins les points terminés à chaque date. Pas de table d'instantanés ni d'entité `Rapport`. |
-| D15 | « Tableau de bord pour chaque utilisateur » (§8) : vague. | `GET /me/dashboard`, avec un contenu selon le rôle. DEV : ses tâches par statut. SM : progression du sprint actif de ses projets. PO : nombre d'US par statut et par backlog. |
-| D16 | **Inscription avec choix libre du rôle** : n'importe qui peut devenir PO. | Accepté pour le projet scolaire (conforme à §7), avec ce risque noté dans la documentation. |
+| D15 | « Tableau de bord pour chaque utilisateur » (§8) : vague. | `GET /me/dashboard`, avec un contenu selon le rôle dans chaque projet. Projets où il est DEV : ses tâches par statut. Où il est SM : progression du sprint actif. Où il est PO : nombre d'US par statut. |
+| D16 | **Inscription avec choix libre du rôle** : n'importe qui peut devenir PO. | Sans objet depuis D1 : l'inscription ne demande plus de rôle. Tout utilisateur peut créer un projet et en devient le PO ; les autres rôles sont attribués par ce PO. |
 | D17 | « Interface claire » (§9) et « documentation utilisateur » pour un backend. | Pas de frontend. L'« interface » est l'API documentée par Swagger UI (springdoc-openapi), avec une collection Postman. |
 | D18 | **Suppressions en cascade** non précisées. | Supprimer une US supprime ses tâches. Supprimer un Epic délie ses US (`epic = null`). Supprimer un sprint n'est possible que s'il est PLANNED, et ses US retournent au backlog. Supprimer un projet supprime son backlog, ses sprints et tout leur contenu. |
 | D19 | Intégrité : une US peut-elle être liée à un Epic ou un sprint d'**un autre** projet ? | **Non.** C'est vérifié dans le service (même projet), avec une erreur 409 sinon. |
 | D20 | « Mockito pour les tests d'intégration » (§5.1) : inhabituel. | Mockito pour les tests **unitaires**. Les tests d'intégration utilisent Spring Boot Test, MockMvc et une vraie base (H2). |
-| D21 | Qui voit quels projets ? | Un utilisateur ne voit un projet et son contenu (backlog, sprints, tâches, reporting) que s'il en est **owner ou membre**. Sinon : 403. |
-| D22 | Qui peut être membre d'un projet ? | **Un seul owner** (le PO créateur). Seuls des **SM et des DEV** peuvent être ajoutés comme membres, en nombre libre. |
+| D21 | Qui voit quels projets ? | Un utilisateur ne voit un projet et son contenu (backlog, sprints, tâches, reporting) que s'il en est **membre**, quel que soit son rôle. Sinon : 403. |
+| D22 | Qui peut être membre d'un projet ? | **Exactement un PRODUCT_OWNER** par projet : son créateur, qui ne peut ni être retiré ni changer de rôle. Les autres membres sont ajoutés par le PO comme **SM ou DEV**, en nombre libre. Ajouter un second PO renvoie 409. |
 | D23 | Contraintes de dates des sprints ? | Les dates d'un sprint sont **comprises dans celles du projet**, et les sprints d'un même projet **ne se chevauchent pas** (sinon 400). La date de fin du projet est facultative. |
 | D24 | Cohérence des statuts US et tâches ? | Une US ne passe à DONE que si **toutes ses tâches sont DONE**. Si une tâche est rouverte ou ajoutée à une US DONE, l'US **repasse automatiquement à IN_PROGRESS** et perd sa date de fin. |
-| D25 | Qui estime les story points ? | **L'équipe (SM et DEV)**, via une action « estimer » dédiée. Le PO ne saisit que les facteurs de valeur. |
+| D25 | Qui estime les story points ? | **L'équipe (SM et DEV du projet)**, via une action « estimer » dédiée. Le PO ne saisit que les facteurs de valeur. |
 
 ---
 
@@ -224,29 +227,28 @@ Source UML : [diagrams/code/class.puml](diagrams/code/class.puml)
 
 | Entité | Pourquoi |
 |---|---|
-| `Utilisateur` | Absente de §6, mais nécessaire pour §7 (inscription, rôles) et l'assignation. Le rôle est global (D1). |
-| `Projet` | Racine qui regroupe le backlog, les sprints, le PO propriétaire et les membres (D2). Elle répond au besoin « nombreux projets » (NFR-05). Les dates bornent les sprints. |
+| `Utilisateur` | Absente de §6, mais nécessaire pour §7 (inscription) et l'assignation. Elle ne porte **pas** de rôle : le rôle dépend du projet (D1). |
+| `Projet` | Racine qui regroupe le backlog, les sprints et les membres **avec leur rôle** (`Map<Utilisateur, Role>`, D1, D2), dont exactement un PO (D22). Elle répond au besoin « nombreux projets » (NFR-05). Les dates bornent les sprints. |
 | `ProductBacklog` | Exigé par §4.1 et §6.1. Il contient les Epics et les US, et porte l'opération de priorisation. Relation 1-1 avec `Projet`, créé en même temps que lui. |
 | `Epic` | §4.3 : regroupe des US. Il appartient au backlog, car §6.1 indique « ProductBacklog : liste des epics ». |
 | `UserStory` | Entité centrale (§4.5). Elle porte les facteurs de priorisation et le score (D10), les critères d'acceptation (`@ElementCollection`) et `termineeLe` pour le burndown (D14). |
 | `Sprint` | Fusion de Sprint et SprintBacklog (D3). Les dates et le statut servent au burndown et à la règle « un seul sprint actif » (D8). `demarrer()` et `cloturer()` portent les règles du cycle de vie. |
 | `Task` | §4.6 : rattachée à une US (D4), avec un statut, une estimation en heures et un assigné optionnel (D13). |
 | `PrioritizationStrategy` | Interface du patron **Strategy** (OCP, §9) : une implémentation par technique. Ce n'est pas une entité JPA. |
-| Enums | `Statut` unique pour US et tâches (D5). `StatutSprint` pour le cycle de vie du sprint. `MoSCoW` pour la technique MoSCoW. `Role` pour la sécurité. |
+| Enums | `Statut` unique pour US et tâches (D5). `StatutSprint` pour le cycle de vie du sprint. `MoSCoW` pour la technique MoSCoW. `Role` pour le rôle d'un membre dans un projet (D1). |
 
 ### Justification des relations
 
 | Relation | Cardinalité | Pourquoi |
 |---|---|---|
-| Projet → owner | N..1 | Le PO créateur est le seul à pouvoir modifier le projet et son backlog. |
-| Projet — membres | N..N | Cloisonnement des données et liste des DEV assignables (D2, D13). |
+| Projet — membres (avec rôle) | N..N | Chaque lien porte le rôle de l'utilisateur dans ce projet (D1). Il sert au cloisonnement (D21), aux droits (seul le PO du projet le modifie, ainsi que son backlog) et à la liste des DEV assignables (D13). |
 | Projet ◆ ProductBacklog | composition 1..1 | Un projet a exactement un backlog (§6.2), qui n'existe pas sans lui. |
 | Projet ◆ Sprint | composition 1..N | Les sprints rythment le projet. Supprimer le projet les supprime (D18). |
 | ProductBacklog ◆ Epic / UserStory | composition 1..N | Ils n'existent pas hors du backlog. |
 | Epic ◇ UserStory | agrégation 0..1..N | Le lien est « optionnel mais recommandé » (§4.3). Supprimer l'Epic délie les US sans les supprimer. |
 | Sprint ◇ UserStory | agrégation 0..1..N | Une US « peut être déplacée » dans **un** sprint à la fois (§6.2). Elle retourne au backlog à la clôture (D9). |
 | UserStory ◆ Task | composition 1..N | Une tâche n'a pas de sens sans son US (§6.1). |
-| Task → assignée à | N..0..1 | Une tâche peut ne pas être assignée. L'assigné est un DEV membre du projet. |
+| Task → assignée à | N..0..1 | Une tâche peut ne pas être assignée. L'assigné a le rôle DEVELOPER dans le projet. |
 | ProductBacklog ⇢ PrioritizationStrategy | dépendance | Le backlog utilise la stratégie reçue, sans connaître son implémentation (DIP). |
 
 ---
@@ -283,13 +285,13 @@ Chaque jalon est **testable seul** et s'appuie sur le précédent.
 |---|---|---|---|
 | M0 | Socle | Dépôt git, projet Maven, dépendances (Web, JPA, Security, Validation, MapStruct, Lombok, springdoc, PostgreSQL, H2), `docker-compose.yml` (PostgreSQL 17), profils `dev` et `test`, gestion d'erreurs globale (`ErrorResponse`) | `mvn test` passe (test de chargement du contexte) et l'application démarre sur la base Docker |
 | M0b | Modélisation | User Stories (« En tant que… je veux… afin de… ») avec critères d'acceptation, Product Backlog priorisé (MoSCoW) et estimé (story points), entités JPA (`Utilisateur`, `Projet`, `ProductBacklog`, `Epic`, `UserStory`, `Sprint`, `Task`) et enums (`Role`, `Statut`, `StatutSprint`, `MoSCoW`) conformes au diagramme de classes | L'application démarre et Hibernate crée toutes les tables, et le document du backlog est relu |
-| M1 | Auth et rôles | `Utilisateur`, inscription et connexion, BCrypt, `JwtService` (avec `@PostConstruct`), filtre JWT, `/me`, seed de 3 utilisateurs | Tests : inscription (201, email en double → 409), connexion → token, endpoint protégé sans token → 401, mauvais rôle → 403 |
-| M2 | Projets et Product Backlog | CRUD du projet (avec création de son backlog), owner et membres, contrôle d'accès « membre seulement » | Tests du service (Mockito) et MockMvc : un non-membre reçoit 403, et seul le PO owner peut modifier |
+| M1 | Auth et rôles | `Utilisateur`, inscription et connexion, BCrypt, `JwtService` (avec `@PostConstruct`), filtre JWT, `/me`, seed de 3 utilisateurs | Tests : inscription (201, email en double → 409), connexion → token, endpoint protégé sans token → 401 |
+| M2 | Projets et Product Backlog | CRUD du projet (avec création de son backlog, le créateur devient PO), membres et rôles par projet, contrôle d'accès « membre seulement » | Tests du service (Mockito) et MockMvc : un non-membre reçoit 403, seul le PO du projet peut modifier, un mauvais rôle dans le projet → 403 |
 | M3 | Epics | CRUD des Epics dans un backlog, liste des US d'un Epic | Tests : un Epic d'un autre backlog est refusé, et la suppression délie les US |
 | M4 | User Stories | CRUD, critères d'acceptation, `PATCH statut` (`termineeLe`, règle D24), estimation (D25), liste filtrée, triée et paginée | `@DataJpaTest` sur la requête de filtre, tests MockMvc sur la pagination et les règles D6, D19 et D24 |
 | M5 | Priorisation | `PrioritizationStrategy` avec 3 implémentations, registre `@PostConstruct`, endpoint `prioritize` | Tests unitaires purs de chaque formule (cas limites : `storyPoints` nul, égalités) et test du service avec stratégie mockée |
 | M6 | Sprints | CRUD (dates : D23), ajout et retrait d'US, démarrer (un seul actif), clôturer (transactionnel, D9), Sprint Backlog | Tests : un second sprint actif → 409, sprint hors des dates du projet ou chevauchant un autre → 400, clôture → US non terminées dans le backlog, rollback si erreur |
-| M7 | Tâches | CRUD, statut, assignation (DEV membre), « mes tâches » | Tests : assigner un non-membre → 400 ou 409, un PO qui crée une tâche → 403 |
+| M7 | Tâches | CRUD, statut, assignation (DEV membre), « mes tâches » | Tests : assigner quelqu'un qui n'est pas DEV du projet → 409, le PO du projet qui crée une tâche → 403 |
 | M8 | Reporting | Burndown, progression du sprint, historique, `/me/dashboard` | Tests sur un jeu de données connu : valeurs du burndown jour par jour exactes |
 | M9 | Seed et finitions | `DataSeeder` complet (profil `dev`), OpenAPI/Swagger UI, `@PreDestroy`, revue des performances (index, N+1) | Démo de bout en bout sur une base vide au démarrage, et Swagger qui liste tous les endpoints |
 | M10 | Livrables | Documentation technique (architecture, API, schéma de base), documentation utilisateur, collection Postman | Documents relus et scénario de démo rejouable par un tiers |
@@ -302,7 +304,7 @@ Toutes les questions ouvertes ont été tranchées le 2026-12-04, en trois séan
 
 | Sujet | Où |
 |---|---|
-| Rôle global, choix libre à l'inscription | D1, D16 |
+| Rôle par projet (révisé), plus de rôle à l'inscription | D1, D16 |
 | Visibilité des projets, membres | D21, D22 |
 | Sprint = Sprint Backlog, reporting calculé (pas d'entité `Rapport`) | D3, D14 |
 | Statuts libres, règle US DONE et réouverture | D5, D24 |
