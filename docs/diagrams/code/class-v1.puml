@@ -1,6 +1,6 @@
 @startuml class
 ' Diagramme de classes du domaine
-!pragma layout smetana
+!pragma layout elk
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam class {
