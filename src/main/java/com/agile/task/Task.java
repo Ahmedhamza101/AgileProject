@@ -40,7 +40,7 @@ public class Task {
     @JoinColumn(name = "assigne_id")
     private Utilisateur assigne;
 
-    /** Rouvrir une tâche d'une US DONE fait repasser l'US à IN_PROGRESS (D24). */
+    // Si la tâche est rouverte, l'US repasse à IN_PROGRESS
     public void changerStatut(Statut s) {
         statut = s;
         if (s != Statut.DONE && userStory.getStatut() == Statut.DONE) {
@@ -48,7 +48,7 @@ public class Task {
         }
     }
 
-    /** L'assigné a le rôle DEVELOPER dans le projet de l'US (D1, D13). */
+    // Seul un développeur du projet peut être assigné
     public void assigner(Utilisateur dev) {
         if (!userStory.getBacklog().getProjet().aLeRole(dev, Role.DEVELOPER)) {
             throw ApiException.conflict("La tâche doit être assignée à un développeur membre du projet");

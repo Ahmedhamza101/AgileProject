@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Règles portées par les entités : D9, D14, D24. */
+// Tests des règles métier des entités
 class RegleMetierEntitesTest {
 
     private UserStory usAvecTache(Task task) {

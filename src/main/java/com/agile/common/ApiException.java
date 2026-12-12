@@ -2,7 +2,7 @@ package com.agile.common;
 
 import org.springframework.http.HttpStatus;
 
-/** Erreur métier levée par les services, traduite en {@link ErrorResponse} par {@link GlobalExceptionHandler}. */
+// Erreur métier renvoyée au client avec son code HTTP
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

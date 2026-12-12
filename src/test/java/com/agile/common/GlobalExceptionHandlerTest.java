@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Teste le handler sans contexte Spring, sur un contrôleur factice. */
+// Teste le handler avec un faux contrôleur
 class GlobalExceptionHandlerTest {
 
     record Demande(@NotBlank(message = "obligatoire") String nom) {

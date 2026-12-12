@@ -53,7 +53,7 @@ public class UserStory {
 
     private Double scorePriorite;
 
-    /** Renseigné au passage à DONE, pour le burndown (D14). */
+    // Date de fin, utilisée pour le burndown
     private LocalDateTime termineeLe;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -64,7 +64,7 @@ public class UserStory {
     @JoinColumn(name = "epic_id")
     private Epic epic;
 
-    /** Null : l'US est dans le backlog, hors sprint. */
+    // Null si l'US n'est dans aucun sprint
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sprint_id")
     private Sprint sprint;
@@ -72,7 +72,7 @@ public class UserStory {
     @OneToMany(mappedBy = "userStory", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Task> tasks = new ArrayList<>();
 
-    /** DONE seulement si toutes les tâches sont DONE (D24) ; tient {@code termineeLe} à jour (D14). */
+    // L'US passe à DONE seulement si toutes ses tâches sont DONE
     public void changerStatut(Statut s) {
         if (s == Statut.DONE && tasks.stream().anyMatch(t -> t.getStatut() != Statut.DONE)) {
             throw ApiException.conflict("Toutes les tâches doivent être DONE avant de terminer la User Story");
@@ -85,7 +85,7 @@ public class UserStory {
         statut = s;
     }
 
-    /** {@code null} délie l'US. L'Epic doit être du même backlog (D19). */
+    // null retire l'Epic ; l'Epic doit être du même backlog
     public void lierEpic(Epic e) {
         if (e != null && !Objects.equals(e.getBacklog().getId(), backlog.getId())) {
             throw ApiException.conflict("L'Epic appartient à un autre backlog");

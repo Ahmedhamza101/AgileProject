@@ -1,5 +1,5 @@
 @startuml usecase
-' Diagramme de cas d'utilisation — voir docs/01-analyse-cahier-des-charges.md §7
+' Diagramme de cas d'utilisation
 !pragma layout smetana
 left to right direction
 skinparam actorStyle awesome

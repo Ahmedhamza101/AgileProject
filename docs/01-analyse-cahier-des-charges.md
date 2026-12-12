@@ -219,9 +219,9 @@ Source : [diagrams/code/usecase.puml](diagrams/code/usecase.puml)
 
 ## 8. Diagramme de classes (modèle du domaine)
 
-![Diagramme de classes](diagrams/img/class.png)
+![Diagramme de classes](diagrams/img/class-v1.png)
 
-Source UML : [diagrams/code/class.puml](diagrams/code/class.puml)
+Source UML : [diagrams/code/class-v1.puml](diagrams/code/class-v1.puml)
 
 ### Justification des entités
 

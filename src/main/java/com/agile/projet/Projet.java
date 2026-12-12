@@ -38,14 +38,10 @@ public class Projet {
     @Column(nullable = false)
     private LocalDate dateDebut;
 
-    /** Facultative (D23). */
+    // Facultative
     private LocalDate dateFin;
 
-    /**
-     * Membres du projet et leur rôle <b>dans ce projet</b> (D1, D22).
-     * Table {@code projet_membre(projet_id, utilisateur_id, role)} : un seul rôle par utilisateur et par projet.
-     * Modifiée uniquement via {@link #ajouterMembre} et {@link #retirerMembre}.
-     */
+    // Membres du projet avec leur rôle (table projet_membre)
     @ElementCollection
     @CollectionTable(name = "projet_membre", joinColumns = @JoinColumn(name = "projet_id"))
     @MapKeyJoinColumn(name = "utilisateur_id")
@@ -61,15 +57,12 @@ public class Projet {
     @OneToMany(mappedBy = "projet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Sprint> sprints = new ArrayList<>();
 
-    /** Vue en lecture seule des membres et de leur rôle. */
+    // Liste des membres en lecture seule
     public Map<Utilisateur, Role> getMembres() {
         return Collections.unmodifiableMap(membres);
     }
 
-    /**
-     * Ajoute un membre avec son rôle, ou change le rôle d'un membre existant.
-     * Un projet a exactement un PRODUCT_OWNER (D22) : le créateur, ajouté en premier.
-     */
+    // Ajoute un membre ou change son rôle (un seul Product Owner par projet)
     public void ajouterMembre(Utilisateur u, Role role) {
         Objects.requireNonNull(role, "role");
         Optional<Utilisateur> po = getProductOwner();
@@ -90,12 +83,12 @@ public class Projet {
         trouver(u).ifPresent(membres::remove);
     }
 
-    /** Rôle de l'utilisateur dans ce projet, vide s'il n'est pas membre. */
+    // Rôle de l'utilisateur, vide s'il n'est pas membre
     public Optional<Role> roleDe(Utilisateur u) {
         return trouver(u).map(membres::get);
     }
 
-    /** Vrai pour tout membre, PO compris (D21). */
+    // Vrai pour tout membre, PO compris
     public boolean estMembre(Utilisateur u) {
         return trouver(u).isPresent();
     }
@@ -111,7 +104,7 @@ public class Projet {
                 .findFirst();
     }
 
-    /** Recherche par id : les clés de la map sont des entités sans equals/hashCode. */
+    // Recherche un membre par son id
     private Optional<Utilisateur> trouver(Utilisateur u) {
         return membres.keySet().stream().filter(m -> memeUtilisateur(m, u)).findFirst();
     }

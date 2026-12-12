@@ -30,7 +30,7 @@ public class Epic {
     @JoinColumn(name = "backlog_id")
     private ProductBacklog backlog;
 
-    /** Agrégation : pas de cascade, supprimer l'Epic délie ses US (D18). */
+    // Supprimer l'Epic ne supprime pas ses US
     @OneToMany(mappedBy = "epic")
     private List<UserStory> userStories = new ArrayList<>();
 

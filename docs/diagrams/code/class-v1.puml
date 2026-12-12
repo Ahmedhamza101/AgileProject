@@ -1,5 +1,5 @@
 @startuml class
-' Diagramme de classes du domaine — voir docs/01-analyse-cahier-des-charges.md §8
+' Diagramme de classes du domaine
 !pragma layout smetana
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,12 +28,15 @@ class Projet {
   - description : String
   - dateDebut : LocalDate
   - dateFin : LocalDate
-  - membres : Map<Utilisateur, Role>
   + ajouterMembre(u : Utilisateur, r : Role)
   + retirerMembre(u : Utilisateur)
-  + roleDe(u : Utilisateur) : Role
   + estMembre(u : Utilisateur) : boolean
-  + getProductOwner() : Utilisateur
+  + roleDe(u : Utilisateur) : Role
+}
+
+class ProjetMembre <<association>> {
+  - role : Role
+  - ajouteLe : LocalDate
 }
 
 class ProductBacklog {
@@ -119,12 +122,13 @@ enum MoSCoW {
 }
 
 ' --- Relations ---
-Projet "*" -- "*" Utilisateur : membres (un rôle par projet) >
-note right of Projet
-  Le rôle est porté par le projet (D1) :
-  un même utilisateur peut être PO d'un projet
-  et DEV d'un autre. Exactement un
-  PRODUCT_OWNER par projet (D22).
+Projet "*" -- "*" Utilisateur : membres
+(Projet, Utilisateur) .. ProjetMembre
+note right of ProjetMembre
+  Classe d'association : une instance
+  par couple (projet, utilisateur).
+  Le rôle dépend du projet.
+  Un seul PRODUCT_OWNER par projet.
 end note
 Projet "1" *-- "1" ProductBacklog : possède >
 Projet "1" *-- "*" Sprint : planifie >
@@ -136,7 +140,7 @@ UserStory "1" *-- "*" Task : décomposée en >
 Task "*" --> "0..1" Utilisateur : assignée à >
 ProductBacklog ..> PrioritizationStrategy : utilise >
 
-Projet ..> Role
+ProjetMembre ..> Role
 UserStory ..> Statut
 UserStory ..> MoSCoW
 Task ..> Statut

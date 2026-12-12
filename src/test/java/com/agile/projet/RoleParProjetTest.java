@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Le rôle est porté par le projet (D1, D22). */
+// Tests des rôles dans un projet
 class RoleParProjetTest {
 
     private static Utilisateur utilisateur(long id) {

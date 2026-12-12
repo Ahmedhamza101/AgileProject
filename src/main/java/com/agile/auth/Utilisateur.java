@@ -8,7 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Le rôle n'est pas ici : il dépend du projet (voir {@code Projet.membres}, D1). */
+// Le rôle est stocké dans le projet
 @Entity
 @Getter
 @Setter

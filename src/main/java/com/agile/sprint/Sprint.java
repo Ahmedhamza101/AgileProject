@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// « Un seul sprint ACTIVE par projet » (D8) et les dates (D23) se vérifient dans le service (M6).
 @Entity
 @Getter
 @Setter
@@ -45,7 +44,7 @@ public class Sprint {
     @JoinColumn(name = "projet_id")
     private Projet projet;
 
-    /** Agrégation : l'US garde son existence hors du sprint (D9). */
+    // Une US peut exister sans sprint
     @OneToMany(mappedBy = "sprint")
     private List<UserStory> userStories = new ArrayList<>();
 
@@ -56,7 +55,7 @@ public class Sprint {
         statut = StatutSprint.ACTIVE;
     }
 
-    /** Les US non terminées retournent au backlog (D9). */
+    // Les US non terminées retournent au backlog
     public void cloturer() {
         if (statut != StatutSprint.ACTIVE) {
             throw ApiException.conflict("Seul un sprint ACTIVE peut être clôturé");
@@ -71,7 +70,7 @@ public class Sprint {
         statut = StatutSprint.CLOSED;
     }
 
-    /** Sprint PLANNED ou ACTIVE (D8), US du même projet (D19). */
+    // Le sprint ne doit pas être clôturé et l'US doit être du même projet
     public void ajouterUserStory(UserStory us) {
         if (statut == StatutSprint.CLOSED) {
             throw ApiException.conflict("Impossible de modifier un sprint clôturé");

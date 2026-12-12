@@ -1,6 +1,6 @@
 package com.agile.common;
 
-/** Statut partagé par les User Stories et les tâches (D5). */
+// Statut des User Stories et des tâches
 public enum Statut {
     TO_DO,
     IN_PROGRESS,

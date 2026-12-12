@@ -10,7 +10,6 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-// prioriser(PrioritizationStrategy) arrive avec la priorisation (M5).
 @Entity
 @Getter
 @Setter
