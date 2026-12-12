@@ -13,9 +13,7 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -41,15 +39,11 @@ public class Projet {
     // Facultative
     private LocalDate dateFin;
 
-    // Membres du projet avec leur rôle (table projet_membre)
-    @ElementCollection
-    @CollectionTable(name = "projet_membre", joinColumns = @JoinColumn(name = "projet_id"))
-    @MapKeyJoinColumn(name = "utilisateur_id")
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false)
+    // Membres du projet avec leur rôle
+    @OneToMany(mappedBy = "projet", cascade = CascadeType.ALL, orphanRemoval = true)
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private Map<Utilisateur, Role> membres = new HashMap<>();
+    private List<ProjetMembre> membres = new ArrayList<>();
 
     @OneToOne(mappedBy = "projet", cascade = CascadeType.ALL, orphanRemoval = true)
     private ProductBacklog backlog;
@@ -58,8 +52,8 @@ public class Projet {
     private List<Sprint> sprints = new ArrayList<>();
 
     // Liste des membres en lecture seule
-    public Map<Utilisateur, Role> getMembres() {
-        return Collections.unmodifiableMap(membres);
+    public List<ProjetMembre> getMembres() {
+        return Collections.unmodifiableList(membres);
     }
 
     // Ajoute un membre ou change son rôle (un seul Product Owner par projet)
@@ -73,7 +67,7 @@ public class Projet {
         if (estLePo && role != Role.PRODUCT_OWNER) {
             throw ApiException.conflict("Le Product Owner ne peut pas changer de rôle dans son projet");
         }
-        trouver(u).ifPresentOrElse(m -> membres.put(m, role), () -> membres.put(u, role));
+        trouver(u).ifPresentOrElse(m -> m.setRole(role), () -> membres.add(new ProjetMembre(this, u, role)));
     }
 
     public void retirerMembre(Utilisateur u) {
@@ -85,7 +79,7 @@ public class Projet {
 
     // Rôle de l'utilisateur, vide s'il n'est pas membre
     public Optional<Role> roleDe(Utilisateur u) {
-        return trouver(u).map(membres::get);
+        return trouver(u).map(ProjetMembre::getRole);
     }
 
     // Vrai pour tout membre, PO compris
@@ -98,15 +92,15 @@ public class Projet {
     }
 
     public Optional<Utilisateur> getProductOwner() {
-        return membres.entrySet().stream()
-                .filter(e -> e.getValue() == Role.PRODUCT_OWNER)
-                .map(Map.Entry::getKey)
+        return membres.stream()
+                .filter(m -> m.getRole() == Role.PRODUCT_OWNER)
+                .map(ProjetMembre::getUtilisateur)
                 .findFirst();
     }
 
-    // Recherche un membre par son id
-    private Optional<Utilisateur> trouver(Utilisateur u) {
-        return membres.keySet().stream().filter(m -> memeUtilisateur(m, u)).findFirst();
+    // Recherche le lien d'un utilisateur par son id
+    private Optional<ProjetMembre> trouver(Utilisateur u) {
+        return membres.stream().filter(m -> memeUtilisateur(m.getUtilisateur(), u)).findFirst();
     }
 
     private static boolean memeUtilisateur(Utilisateur a, Utilisateur b) {

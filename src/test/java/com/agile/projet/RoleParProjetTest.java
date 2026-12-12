@@ -7,6 +7,8 @@ import com.agile.task.Task;
 import com.agile.userstory.UserStory;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -60,6 +62,19 @@ class RoleParProjetTest {
 
         p.retirerMembre(u);
         assertThat(p.estMembre(u)).isFalse();
+    }
+
+    @Test
+    void ajouterUnMembreCreeUnLienProjetMembre() {
+        Projet p = projetAvecPo(utilisateur(1));
+        Utilisateur dev = utilisateur(2);
+        p.ajouterMembre(dev, Role.DEVELOPER);
+
+        ProjetMembre lien = p.getMembres().get(1);
+        assertThat(lien.getProjet()).isSameAs(p);
+        assertThat(lien.getUtilisateur()).isSameAs(dev);
+        assertThat(lien.getRole()).isEqualTo(Role.DEVELOPER);
+        assertThat(lien.getAjouteLe()).isEqualTo(LocalDate.now());
     }
 
     @Test

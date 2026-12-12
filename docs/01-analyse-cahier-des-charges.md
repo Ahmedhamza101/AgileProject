@@ -171,7 +171,7 @@ Les rôles PO, SM et DEV sont **attribués par projet** (D1) : chaque colonne se
 
 | # | Ambiguïté ou contradiction | Décision |
 |---|---|---|
-| D1 | **Rôle global ou par projet ?** §7 associe le rôle à l'inscription, mais un utilisateur pourrait être PO d'un projet et DEV d'un autre. | **Rôle par projet.** Il n'est pas stocké dans `Utilisateur` mais dans `Projet.membres : Map<Utilisateur, Role>` (table `projet_membre(projet_id, utilisateur_id, role)`), donc un seul rôle par utilisateur et par projet. Le JWT ne contient que l'identité : les droits se vérifient sur le projet concerné. |
+| D1 | **Rôle global ou par projet ?** §7 associe le rôle à l'inscription, mais un utilisateur pourrait être PO d'un projet et DEV d'un autre. | **Rôle par projet.** Il n'est pas stocké dans `Utilisateur` mais dans la classe d'association **`ProjetMembre`** (table `projet_membre(id, projet_id, utilisateur_id, role, ajoute_le)`, couple projet/utilisateur unique), donc un seul rôle par utilisateur et par projet. Le JWT ne contient que l'identité : les droits se vérifient sur le projet concerné. |
 | D2 | **Pas d'entité « Projet »**, alors que NFR-05 parle de « nombreux projets ». | Ajout d'une entité **`Projet`** (nom, description, dates, `membres` avec leur rôle). Elle possède **un** Product Backlog (1-1) et ses sprints. Les membres servent à cloisonner l'accès et l'assignation. |
 | D3 | **SprintBacklog ou Sprint ?** §6.1 parle de *SprintBacklog*, §4.4 de « Sprints (Sprint 1, Sprint 2) ». | **Une seule entité `Sprint`**, qui *est* le sprint backlog. On ajoute des dates et un statut (PLANNED, ACTIVE, CLOSED), indispensables pour le burndown. |
 | D4 | **Tâches rattachées au sprint et à l'US ?** §6.1 : « SprintBacklog : liste des Tasks » ; §6.2 : Task appartient à une UserStory. | Une tâche appartient **uniquement à une US**. Les tâches d'un sprint se déduisent par `sprint → US → tâches`, ce qui évite une double clé incohérente. |
@@ -228,7 +228,8 @@ Source UML : [diagrams/code/class-v1.puml](diagrams/code/class-v1.puml)
 | Entité | Pourquoi |
 |---|---|
 | `Utilisateur` | Absente de §6, mais nécessaire pour §7 (inscription) et l'assignation. Elle ne porte **pas** de rôle : le rôle dépend du projet (D1). |
-| `Projet` | Racine qui regroupe le backlog, les sprints et les membres **avec leur rôle** (`Map<Utilisateur, Role>`, D1, D2), dont exactement un PO (D22). Elle répond au besoin « nombreux projets » (NFR-05). Les dates bornent les sprints. |
+| `Projet` | Racine qui regroupe le backlog, les sprints et les membres **avec leur rôle** (liste de `ProjetMembre`, D1, D2), dont exactement un PO (D22). Elle répond au besoin « nombreux projets » (NFR-05). Les dates bornent les sprints. |
+| `ProjetMembre` | Classe d'association entre `Projet` et `Utilisateur`. Elle porte le **rôle** de l'utilisateur dans ce projet et la date d'ajout (`ajouteLe`). Un utilisateur n'apparaît qu'une fois par projet. |
 | `ProductBacklog` | Exigé par §4.1 et §6.1. Il contient les Epics et les US, et porte l'opération de priorisation. Relation 1-1 avec `Projet`, créé en même temps que lui. |
 | `Epic` | §4.3 : regroupe des US. Il appartient au backlog, car §6.1 indique « ProductBacklog : liste des epics ». |
 | `UserStory` | Entité centrale (§4.5). Elle porte les facteurs de priorisation et le score (D10), les critères d'acceptation (`@ElementCollection`) et `termineeLe` pour le burndown (D14). |
@@ -241,7 +242,7 @@ Source UML : [diagrams/code/class-v1.puml](diagrams/code/class-v1.puml)
 
 | Relation | Cardinalité | Pourquoi |
 |---|---|---|
-| Projet — membres (avec rôle) | N..N | Chaque lien porte le rôle de l'utilisateur dans ce projet (D1). Il sert au cloisonnement (D21), aux droits (seul le PO du projet le modifie, ainsi que son backlog) et à la liste des DEV assignables (D13). |
+| Projet — Utilisateur (classe d'association `ProjetMembre`) | N..N | Chaque lien `ProjetMembre` porte le rôle de l'utilisateur dans ce projet (D1). Il sert au cloisonnement (D21), aux droits (seul le PO du projet le modifie, ainsi que son backlog) et à la liste des DEV assignables (D13). |
 | Projet ◆ ProductBacklog | composition 1..1 | Un projet a exactement un backlog (§6.2), qui n'existe pas sans lui. |
 | Projet ◆ Sprint | composition 1..N | Les sprints rythment le projet. Supprimer le projet les supprime (D18). |
 | ProductBacklog ◆ Epic / UserStory | composition 1..N | Ils n'existent pas hors du backlog. |

@@ -150,7 +150,7 @@ footer{color:var(--mut);font-size:14px}
         <tr><td><code>@Id @GeneratedValue</code></td><td>La base génère l'identifiant</td></tr>
         <tr><td><code>@ManyToOne</code></td><td>« Plusieurs tâches appartiennent à une story » : crée la clé étrangère</td></tr>
         <tr><td><code>@OneToMany</code> + <code>cascade</code></td><td>L'autre côté du lien ; la cascade supprime les enfants (composition)</td></tr>
-        <tr><td><code>@ManyToMany</code></td><td>Un projet a plusieurs membres, un utilisateur est dans plusieurs projets</td></tr>
+        <tr><td><code>@OneToMany</code> vers <code>ProjetMembre</code></td><td>Un projet a plusieurs membres, un utilisateur est dans plusieurs projets ; le lien porte le rôle</td></tr>
         <tr><td><code>@Enumerated(STRING)</code></td><td>Enregistre le statut en texte (« DONE »), pas en nombre</td></tr>
         <tr><td><code>fetch = LAZY</code></td><td>Charge les données liées seulement quand on en a besoin</td></tr>
       </tbody>
