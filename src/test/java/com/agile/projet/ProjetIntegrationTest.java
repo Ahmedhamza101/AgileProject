@@ -1,22 +1,12 @@
 package com.agile.projet;
 
+import com.agile.ApiTest;
 import com.agile.sprint.Sprint;
 import com.agile.userstory.UserStory;
-import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
-import jakarta.servlet.Filter;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -27,63 +17,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Projets, membres et contrôle d'accès par rôle, avec la vraie chaîne de sécurité
-@SpringBootTest
-@ActiveProfiles("test")
-class ProjetIntegrationTest {
-
-    @Autowired
-    private WebApplicationContext context;
+class ProjetIntegrationTest extends ApiTest {
 
     @Autowired
     private EntityManager em;
 
     @Autowired
     private TransactionTemplate tx;
-
-    private MockMvc mvc;
-
-    @BeforeEach
-    void setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context)
-                .addFilters(context.getBean("springSecurityFilterChain", Filter.class))
-                .build();
-    }
-
-    // ----- helpers -----
-
-    record Compte(String email, String token, long id) {}
-
-    private Compte compte() throws Exception {
-        String email = "user-" + UUID.randomUUID() + "@test.com";
-        String inscrit = mvc.perform(post("/api/auth/inscription").contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"nomComplet":"Test","email":"%s","motDePasse":"motdepasse123"}""".formatted(email)))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String token = JsonPath.read(mvc.perform(post("/api/auth/connexion").contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"email":"%s","motDePasse":"motdepasse123"}""".formatted(email)))
-                .andReturn().getResponse().getContentAsString(), "$.token");
-        return new Compte(email, token, ((Number) JsonPath.read(inscrit, "$.id")).longValue());
-    }
-
-    private ResultActions appel(Compte c, MockHttpServletRequestBuilder req, String json) throws Exception {
-        req.header("Authorization", "Bearer " + c.token());
-        if (json != null) req.contentType(MediaType.APPLICATION_JSON).content(json);
-        return mvc.perform(req);
-    }
-
-    private long creerProjet(Compte po) throws Exception {
-        String body = appel(po, post("/api/projets"), """
-                {"nom":"Projet test","dateDebut":"2026-01-01","dateFin":"2026-06-30"}""")
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
-    }
-
-    private void ajouter(Compte po, long projetId, Compte membre, String role) throws Exception {
-        appel(po, post("/api/projets/" + projetId + "/membres"), """
-                {"email":"%s","role":"%s"}""".formatted(membre.email(), role))
-                .andExpect(status().isCreated());
-    }
 
     // ----- création et consultation -----
 
@@ -153,7 +93,7 @@ class ProjetIntegrationTest {
         long projetId = creerProjet(po);
         String us = appel(po, post("/api/projets/" + projetId + "/user-stories"), """
                 {"titre":"Une story"}""").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        long usId = ((Number) JsonPath.read(us, "$.id")).longValue();
+        long usId = idDe(us);
         // Un sprint qui contient la story (pas encore d'endpoint pour les sprints)
         tx.executeWithoutResult(s -> {
             Sprint sprint = new Sprint();
