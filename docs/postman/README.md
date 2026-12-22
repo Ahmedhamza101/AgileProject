@@ -1,6 +1,6 @@
 # Scénario Postman
 
-La collection `Agile-Backend.postman_collection.json` rejoue tout le projet dans l'ordre (47 requêtes). Chaque requête a un script de test.
+La collection `Agile-Backend.postman_collection.json` rejoue tout le projet dans l'ordre (79 requêtes). Chaque requête a un script de test.
 
 ## Lancer la démo
 
@@ -27,7 +27,10 @@ On peut relancer le scénario autant de fois qu'on veut : les emails changent à
 | 4. User stories | 3 stories avec critères d'acceptation, estimation en points, estimation hors Fibonacci (400), recherche, stories d'un epic |
 | 5. Priorisation | Facteurs de valeur, facteur hors limites (400), Développeur refusé (403), calcul WSJF et MoSCoW avec vérification de l'ordre, backlog trié par priorité |
 | 6. Statut | Story en cours puis terminée (date de fin enregistrée) |
-| 7. Suppressions | Suppression de l'epic (la story reste, sans epic), retrait du Développeur (il perd l'accès), suppression du projet (404 ensuite) |
+| 7. Sprints | Création du Scrum Master et ajout au projet, création d'un sprint (Développeur refusé en 403), dates hors projet et chevauchement (400), ajout de stories, démarrage, un seul sprint actif (409), consultation |
+| 8. Tâches | Création d'une tâche, non-membre refusé (403), assignation (seul un développeur du projet : 409 sinon), changement de statut, « mes tâches », story non terminable avec une tâche ouverte (409), détail de la story avec ses tâches |
+| 9. Statistiques et clôture | Progression et burndown du sprint, clôture (les stories non terminées retournent au backlog), historique et vélocité, suppression d'un sprint PLANNED seulement |
+| 10. Suppressions | Suppression de l'epic (la story reste, sans epic), retrait du Développeur (il perd l'accès), suppression du projet (404 ensuite) |
 
 ## Les scripts
 
