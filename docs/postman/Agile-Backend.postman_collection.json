@@ -1,0 +1,1965 @@
+{
+  "info": {
+    "_postman_id": "60c6233e-057f-5ca6-80c7-8a20e04e77ed",
+    "name": "Agile Backend - Scénario de démonstration",
+    "description": "Scénario complet à lancer dans l'ordre (Run collection). Chaque requête a un script de test. Le préfixe des emails change à chaque lancement : le scénario peut être rejoué sans vider la base.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Un préfixe unique par lancement, fixé avant la première requête",
+          "if (pm.info.requestName === \"Inscription du Product Owner\" || !pm.collectionVariables.get(\"suffix\")) {",
+          "    pm.collectionVariables.set(\"suffix\", Date.now());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "suffix",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentification",
+      "description": "Inscription, connexion JWT et accès protégé.",
+      "item": [
+        {
+          "name": "Inscription du Product Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Compte créé (201)\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Le mot de passe n'est jamais renvoyé\", () => {",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\");",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"motDePasseHash\");",
+                  "});",
+                  "pm.collectionVariables.set(\"poId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomComplet\": \"Alice Product Owner\",\n  \"email\": \"po.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Inscription du Développeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Compte créé (201)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"devId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomComplet\": \"Bob Développeur\",\n  \"email\": \"dev.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Inscription d'un utilisateur externe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Compte créé (201)\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomComplet\": \"Eve Externe\",\n  \"email\": \"externe.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Email déjà utilisé → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Email en double refusé (409)\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomComplet\": \"Doublon\",\n  \"email\": \"po.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Email invalide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Données invalides (400)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Erreur sur le champ email\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"email\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomComplet\": \"Test\",\n  \"email\": \"pas-un-email\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Connexion du Product Owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connecté (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Jeton JWT reçu\", () => pm.expect(pm.response.json().token).to.be.a(\"string\"));",
+                  "pm.test(\"Valable 24 h\", () => pm.expect(pm.response.json().expireDans).to.eql(86400));",
+                  "pm.collectionVariables.set(\"tokenPO\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/connexion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "connexion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"po.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Connexion du Développeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connecté (200)\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenDev\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/connexion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "connexion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dev.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Connexion de l'externe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connecté (200)\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenExterne\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/connexion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "connexion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"externe.{{suffix}}@demo.com\",\n  \"motDePasse\": \"motdepasse123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mauvais mot de passe → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Refusé (401)\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Message neutre\", () => pm.expect(pm.response.json().message).to.eql(\"Email ou mot de passe incorrect\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/connexion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "connexion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"po.{{suffix}}@demo.com\",\n  \"motDePasse\": \"mauvais\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mon profil sans jeton → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Accès refusé sans jeton (401)\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mon profil (Product Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profil (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"C'est bien Alice\", () => pm.expect(pm.response.json().email).to.eql(`po.${pm.collectionVariables.get(\"suffix\")}@demo.com`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Projets et membres",
+      "description": "Création, droits par rôle et gestion des membres.",
+      "item": [
+        {
+          "name": "Créer un projet (Product Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Projet créé (201)\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Le créateur devient Product Owner\", () => pm.expect(pm.response.json().monRole).to.eql(\"PRODUCT_OWNER\"));",
+                  "pm.test(\"Le backlog est créé avec le projet\", () => pm.expect(pm.response.json().backlogId).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"projetId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Boutique en ligne\",\n  \"description\": \"Projet de démonstration\",\n  \"dateDebut\": \"2027-01-04\",\n  \"dateFin\": \"2027-06-30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Dates invalides → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Date de fin avant la date de début (400)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Mauvaises dates\",\n  \"dateDebut\": \"2027-06-30\",\n  \"dateFin\": \"2027-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ajouter le Développeur au projet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Membre ajouté (201)\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Le projet a 2 membres\", () => pm.expect(pm.response.json().membres).to.have.length(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "membres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dev.{{suffix}}@demo.com\",\n  \"role\": \"DEVELOPER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ajouter un second Product Owner → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Un seul Product Owner par projet (409)\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "membres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"externe.{{suffix}}@demo.com\",\n  \"role\": \"PRODUCT_OWNER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mes projets (Développeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Liste (200)\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json().content.find(x => x.id == pm.collectionVariables.get(\"projetId\"));",
+                  "pm.test(\"Le projet apparaît avec mon rôle\", () => pm.expect(p.monRole).to.eql(\"DEVELOPER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consulter le projet (externe) → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Un non-membre n'a pas accès (403)\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenExterne}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modifier le projet (Développeur) → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Seul le Product Owner modifie (403)\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Piratage\",\n  \"dateDebut\": \"2027-01-04\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Modifier le projet (Product Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Projet modifié (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nouveau nom\", () => pm.expect(pm.response.json().nom).to.eql(\"Boutique en ligne v2\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Boutique en ligne v2\",\n  \"description\": \"Projet de démonstration\",\n  \"dateDebut\": \"2027-01-04\",\n  \"dateFin\": \"2027-06-30\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Epics",
+      "description": "Gestion par le Product Owner, lecture par les membres.",
+      "item": [
+        {
+          "name": "Créer un epic (Product Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Epic créé (201)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"epicId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/epics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "epics"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Paiement\",\n  \"description\": \"Tout ce qui concerne le paiement\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Créer un epic (Développeur) → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Seul le Product Owner gère les epics (403)\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/epics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "epics"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Interdit\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister les epics (Développeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Liste (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Un epic\", () => pm.expect(pm.response.json()).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/epics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "epics"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. User stories",
+      "description": "Création, estimation, recherche.",
+      "item": [
+        {
+          "name": "Créer la user story « Payer par carte »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"User story créée (201)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"us1\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/user-stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "user-stories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Payer par carte\",\n  \"description\": \"En tant que client, je veux payer par carte\",\n  \"criteresAcceptation\": [\n    \"Le cas nominal fonctionne\",\n    \"Les erreurs sont affichées\"\n  ],\n  \"epicId\": {{epicId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Créer la user story « Voir le catalogue »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"User story créée (201)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"us2\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/user-stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "user-stories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Voir le catalogue\",\n  \"description\": \"En tant que client, je veux voir le catalogue\",\n  \"criteresAcceptation\": [\n    \"Le cas nominal fonctionne\",\n    \"Les erreurs sont affichées\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Créer la user story « Gérer mon panier »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"User story créée (201)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"us3\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/user-stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "user-stories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Gérer mon panier\",\n  \"description\": \"En tant que client, je veux gérer mon panier\",\n  \"criteresAcceptation\": [\n    \"Le cas nominal fonctionne\",\n    \"Les erreurs sont affichées\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Estimer us1 à 5 points",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estimée (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"5 points\", () => pm.expect(pm.response.json().storyPoints).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/estimation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "estimation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storyPoints\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Estimer us2 à 3 points",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estimée (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"3 points\", () => pm.expect(pm.response.json().storyPoints).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us2}}/estimation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us2}}",
+                "estimation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storyPoints\": 3\n}"
+            }
+          }
+        },
+        {
+          "name": "Estimer us3 à 8 points",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estimée (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"8 points\", () => pm.expect(pm.response.json().storyPoints).to.eql(8));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us3}}/estimation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us3}}",
+                "estimation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storyPoints\": 8\n}"
+            }
+          }
+        },
+        {
+          "name": "Estimation hors Fibonacci → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"4 n'est pas dans Fibonacci (400)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/estimation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "estimation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storyPoints\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "Rechercher dans le backlog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Recherche (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Une seule story trouvée\", () => pm.expect(pm.response.json().content).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/user-stories?q=panier",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "user-stories"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "panier"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "User stories de l'epic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Liste (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La story liée à l'epic\", () => pm.expect(pm.response.json()[0].id).to.eql(Number(pm.collectionVariables.get(\"us1\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/epics/{{epicId}}/user-stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "epics",
+                "{{epicId}}",
+                "user-stories"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Priorisation",
+      "description": "Facteurs de valeur et calcul WSJF / MoSCoW.",
+      "item": [
+        {
+          "name": "Facteurs de us1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Facteurs saisis (200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/facteurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "facteurs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurMetier\": 8,\n  \"urgence\": 5,\n  \"reductionRisque\": 2,\n  \"moscow\": \"MUST_HAVE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Facteurs de us2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Facteurs saisis (200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us2}}/facteurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us2}}",
+                "facteurs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurMetier\": 5,\n  \"urgence\": 5,\n  \"reductionRisque\": 5,\n  \"moscow\": \"SHOULD_HAVE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Facteurs de us3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Facteurs saisis (200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us3}}/facteurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us3}}",
+                "facteurs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurMetier\": 2,\n  \"urgence\": 2,\n  \"reductionRisque\": 2,\n  \"moscow\": \"COULD_HAVE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Facteur hors de 1 à 10 → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Valeur hors limites (400)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/facteurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "facteurs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurMetier\": 11\n}"
+            }
+          }
+        },
+        {
+          "name": "Prioriser (Développeur) → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Seul le Product Owner priorise (403)\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/backlog/prioriser?technique=WSJF",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "backlog",
+                "prioriser"
+              ],
+              "query": [
+                {
+                  "key": "technique",
+                  "value": "WSJF"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Prioriser avec WSJF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calcul effectué (200)\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Ordre WSJF : catalogue (5), carte (3), panier (0.75)\", () => {",
+                  "    pm.expect(r.map(s => s.id)).to.eql([Number(pm.collectionVariables.get(\"us2\")), Number(pm.collectionVariables.get(\"us1\")), Number(pm.collectionVariables.get(\"us3\"))]);",
+                  "    pm.expect(r[0].scorePriorite).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/backlog/prioriser?technique=WSJF",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "backlog",
+                "prioriser"
+              ],
+              "query": [
+                {
+                  "key": "technique",
+                  "value": "WSJF"
+                }
+              ]
+            },
+            "description": "WSJF = (valeur métier + urgence + réduction de risque) / story points"
+          }
+        },
+        {
+          "name": "Prioriser avec MoSCoW",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calcul effectué (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La story MUST passe en premier\", () => pm.expect(pm.response.json()[0].id).to.eql(Number(pm.collectionVariables.get(\"us1\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/backlog/prioriser?technique=MOSCOW",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "backlog",
+                "prioriser"
+              ],
+              "query": [
+                {
+                  "key": "technique",
+                  "value": "MOSCOW"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Backlog trié par priorité (Développeur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Liste (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trié par score décroissant\", () => {",
+                  "    const s = pm.response.json().content.map(x => x.scorePriorite);",
+                  "    pm.expect(s).to.eql([...s].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/user-stories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "user-stories"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Statut",
+      "description": "Cycle de vie d'une user story.",
+      "item": [
+        {
+          "name": "Passer la story en cours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut changé (200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"IN_PROGRESS\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Terminer la story",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut changé (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Date de fin enregistrée\", () => pm.expect(pm.response.json().termineeLe).to.not.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"DONE\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Suppressions",
+      "description": "Epic, membre puis projet.",
+      "item": [
+        {
+          "name": "Supprimer l'epic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Epic supprimé (204)\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/epics/{{epicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "epics",
+                "{{epicId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "La story existe toujours, sans epic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Story trouvée (200)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Plus d'epic\", () => pm.expect(pm.response.json().epicId).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/user-stories/{{us1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user-stories",
+                "{{us1}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Retirer le Développeur du projet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Membre retiré (204)\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}/membres/{{devId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}",
+                "membres",
+                "{{devId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Le Développeur n'a plus accès → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Accès retiré (403)\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDev}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer le projet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Projet supprimé (204)\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Le projet n'existe plus → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Introuvable (404)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenPO}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projets/{{projetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projets",
+                "{{projetId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

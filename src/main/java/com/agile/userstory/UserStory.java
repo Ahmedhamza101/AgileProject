@@ -17,7 +17,11 @@ import java.util.List;
 import java.util.Objects;
 
 @Entity
-@Table(name = "user_story")
+@Table(name = "user_story", indexes = {
+        @Index(name = "idx_us_backlog_statut", columnList = "backlog_id, statut"),
+        @Index(name = "idx_us_epic", columnList = "epic_id"),
+        @Index(name = "idx_us_sprint", columnList = "sprint_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor
