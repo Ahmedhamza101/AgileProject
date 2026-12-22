@@ -1,6 +1,7 @@
 package com.agile.userstory.dto;
 
 import com.agile.common.Statut;
+import com.agile.task.dto.TaskResponse;
 import com.agile.userstory.MoSCoW;
 
 import java.time.LocalDateTime;
@@ -22,5 +23,6 @@ public record StoryResponse(
         Long backlogId,
         Long epicId,
         String epicTitre,
-        Long sprintId
+        Long sprintId,
+        List<TaskResponse> tasks
 ) {}

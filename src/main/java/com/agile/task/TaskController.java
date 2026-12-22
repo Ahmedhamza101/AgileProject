@@ -1,5 +1,6 @@
 package com.agile.task;
 
+import com.agile.auth.SecurityUtils;
 import com.agile.task.dto.TaskAssignRequest;
 import com.agile.task.dto.TaskCreateRequest;
 import com.agile.task.dto.TaskResponse;
@@ -27,6 +28,7 @@ import java.util.List;
 public class TaskController {
 
     private final TaskService service;
+    private final SecurityUtils securityUtils;
 
     @PostMapping("/user-stories/{userStoryId}/tasks")
     @ResponseStatus(HttpStatus.CREATED)
@@ -38,6 +40,12 @@ public class TaskController {
     @GetMapping("/user-stories/{userStoryId}/tasks")
     public List<TaskResponse> lister(@PathVariable Long userStoryId) {
         return service.lister(userStoryId);
+    }
+
+    // The connected user comes from the JWT, never from the URL
+    @GetMapping("/tasks/mes-taches")
+    public List<TaskResponse> mesTaches() {
+        return service.mesTaches(securityUtils.utilisateurCourant().getId());
     }
 
     @PutMapping("/tasks/{id}")

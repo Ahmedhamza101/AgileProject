@@ -1,11 +1,13 @@
 package com.agile.userstory;
 
+import com.agile.task.TaskMapper;
 import com.agile.userstory.dto.StoryResponse;
 import com.agile.userstory.dto.StorySummary;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper
+// "uses" lets MapStruct reuse TaskMapper for the tasks inside the story detail
+@Mapper(uses = TaskMapper.class)
 public interface UserStoryMapper {
 
     @Mapping(source = "backlog.id", target = "backlogId")

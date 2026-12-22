@@ -1,29 +1,49 @@
 package com.agile.userstory;
 
+import com.agile.auth.Role;
 import com.agile.common.ApiException;
 import com.agile.common.Statut;
 import com.agile.epic.Epic;
 import com.agile.epic.EpicRepository;
 import com.agile.projet.ProductBacklog;
 import com.agile.projet.ProductBacklogRepository;
+import com.agile.projet.Projet;
+import com.agile.projet.ProjetAccessService;
 import com.agile.task.Task;
-import com.agile.userstory.dto.*;
+import com.agile.task.TaskMapper;
+import com.agile.userstory.dto.StoryCreateRequest;
+import com.agile.userstory.dto.StoryEstimateRequest;
+import com.agile.userstory.dto.StoryResponse;
+import com.agile.userstory.dto.StoryStatusRequest;
+import com.agile.userstory.dto.StorySummary;
+import com.agile.userstory.dto.StoryUpdateRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserStoryServiceTest {
@@ -31,14 +51,25 @@ class UserStoryServiceTest {
     @Mock UserStoryRepository userStoryRepository;
     @Mock ProductBacklogRepository backlogRepository;
     @Mock EpicRepository epicRepository;
-    @Spy UserStoryMapper mapper = Mappers.getMapper(UserStoryMapper.class); // real mapper
-    @InjectMocks UserStoryServiceImpl service;
+    @Mock ProjetAccessService access;
+    UserStoryServiceImpl service;
+
+    @BeforeEach
+    void init() {
+        UserStoryMapper mapper = Mappers.getMapper(UserStoryMapper.class);
+        // the generated mapper normally gets this injected by Spring
+        ReflectionTestUtils.setField(mapper, "taskMapper", Mappers.getMapper(TaskMapper.class));
+        service = new UserStoryServiceImpl(userStoryRepository, backlogRepository, epicRepository, mapper, access);
+    }
 
     // ----- helpers -----
 
     private ProductBacklog backlog(Long id) {
+        Projet p = new Projet();
+        p.setId(10L);
         ProductBacklog b = new ProductBacklog();
         b.setId(id);
+        b.setProjet(p);
         return b;
     }
 
@@ -69,7 +100,16 @@ class UserStoryServiceTest {
         assertEquals(Statut.TO_DO, r.statut());
         assertEquals(List.of("Email valide"), r.criteresAcceptation());
         assertEquals(1L, r.backlogId());
-        verify(userStoryRepository).save(any(UserStory.class));
+        verify(access).verifierRole(10L, Role.PRODUCT_OWNER);
+    }
+
+    @Test
+    void creerSansEtreProductOwnerRenvoie403() {
+        when(access.verifierRole(10L, Role.PRODUCT_OWNER)).thenThrow(ApiException.forbidden("Rôle insuffisant"));
+
+        assertStatus(HttpStatus.FORBIDDEN, () ->
+                service.creer(10L, new StoryCreateRequest("t", null, null, null)));
+        verifyNoInteractions(userStoryRepository, backlogRepository);
     }
 
     @Test
@@ -93,7 +133,7 @@ class UserStoryServiceTest {
         verify(userStoryRepository, never()).save(any());
     }
 
-    // ----- modifier -----
+    // ----- modifier / consulter -----
 
     @Test
     void modifierSansEpicDelieLEpic() {
@@ -108,6 +148,22 @@ class UserStoryServiceTest {
 
         assertEquals("Nouveau titre", r.titre());
         assertNull(r.epicId());
+        verify(access).verifierRole(10L, Role.PRODUCT_OWNER);
+    }
+
+    @Test
+    void consulterRenvoieLaUserStoryAvecSesTaches() {
+        UserStory us = story(backlog(1L));
+        Task t = new Task();
+        t.setTitre("Écrire le formulaire");
+        t.setStatut(Statut.TO_DO);
+        us.getTasks().add(t);
+        when(userStoryRepository.findByIdAvecBacklog(5L)).thenReturn(Optional.of(us));
+
+        StoryResponse r = service.consulter(5L);
+
+        assertEquals(1, r.tasks().size());
+        assertEquals("Écrire le formulaire", r.tasks().get(0).titre());
     }
 
     // ----- statut (D24) -----
@@ -156,6 +212,18 @@ class UserStoryServiceTest {
         StoryResponse r = service.estimer(5L, new StoryEstimateRequest(5));
 
         assertEquals(5, r.storyPoints());
+        verify(access).verifierRole(10L, Role.SCRUM_MASTER, Role.DEVELOPER);
+    }
+
+    @Test
+    void estimerSansEtreSmOuDevRenvoie403() {
+        UserStory us = story(backlog(1L));
+        when(userStoryRepository.findByIdAvecBacklog(5L)).thenReturn(Optional.of(us));
+        when(access.verifierRole(10L, Role.SCRUM_MASTER, Role.DEVELOPER))
+                .thenThrow(ApiException.forbidden("Rôle insuffisant"));
+
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.estimer(5L, new StoryEstimateRequest(5)));
+        assertNull(us.getStoryPoints());
     }
 
     // ----- supprimer / lister -----
@@ -179,5 +247,6 @@ class UserStoryServiceTest {
 
         assertEquals(1, page.getTotalElements());
         assertEquals("Se connecter", page.getContent().get(0).titre());
+        verify(access).verifierMembre(10L);
     }
 }
