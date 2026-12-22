@@ -14,7 +14,9 @@ class PriorisationIntegrationTest extends ApiTest {
         long id = idDe(appel(po, post("/api/projets/" + projetId + "/user-stories"), """
                 {"titre":"%s"}""".formatted(titre)).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString());
-        appel(po, patch("/api/user-stories/" + id + "/estimation"), """
+        Compte equipe = compte();
+        ajouter(po, projetId, equipe, "DEVELOPER");
+        appel(equipe, patch("/api/user-stories/" + id + "/estimation"), """
                 {"storyPoints":%d}""".formatted(points)).andExpect(status().isOk());
         appel(po, patch("/api/user-stories/" + id + "/facteurs"), facteurs).andExpect(status().isOk());
         return id;
