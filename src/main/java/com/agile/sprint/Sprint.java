@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Entity
+@Table(indexes = @Index(name = "idx_sprint_projet_statut", columnList = "projet_id, statut"))
 @Getter
 @Setter
 @NoArgsConstructor

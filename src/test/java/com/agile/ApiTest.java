@@ -35,7 +35,7 @@ public abstract class ApiTest {
                 .build();
     }
 
-    protected record Compte(String email, String token, long id) {}
+    public record Compte(String email, String token, long id) {}
 
     // Inscrit un nouvel utilisateur et le connecte
     protected Compte compte() throws Exception {

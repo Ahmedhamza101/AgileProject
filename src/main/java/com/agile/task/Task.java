@@ -11,6 +11,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_task_story", columnList = "user_story_id"),
+        @Index(name = "idx_task_assigne_statut", columnList = "assigne_id, statut")
+})
 @Getter
 @Setter
 @NoArgsConstructor
