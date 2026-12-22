@@ -42,7 +42,7 @@ class ReportingIntegrationTest extends ApiTest {
         long id = idDe(appel(po, post("/api/projets/" + projetId + "/user-stories"), """
                 {"titre":"%s"}""".formatted(titre)).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString());
-        appel(po, patch("/api/user-stories/" + id + "/estimation"), """
+        appel(dev, patch("/api/user-stories/" + id + "/estimation"), """
                 {"storyPoints":%d}""".formatted(points)).andExpect(status().isOk());
         return id;
     }

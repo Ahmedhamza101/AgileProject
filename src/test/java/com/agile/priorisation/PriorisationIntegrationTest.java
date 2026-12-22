@@ -10,11 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Saisie des facteurs et calcul de la priorité du backlog
 class PriorisationIntegrationTest extends ApiTest {
 
-    private long story(Compte po, long projetId, String titre, int points, String facteurs) throws Exception {
+    private long story(Compte po, Compte dev, long projetId, String titre, int points, String facteurs) throws Exception {
         long id = idDe(appel(po, post("/api/projets/" + projetId + "/user-stories"), """
                 {"titre":"%s"}""".formatted(titre)).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString());
-        appel(po, patch("/api/user-stories/" + id + "/estimation"), """
+        // C'est l'équipe qui estime, pas le Product Owner
+        appel(dev, patch("/api/user-stories/" + id + "/estimation"), """
                 {"storyPoints":%d}""".formatted(points)).andExpect(status().isOk());
         appel(po, patch("/api/user-stories/" + id + "/facteurs"), facteurs).andExpect(status().isOk());
         return id;
@@ -23,13 +24,15 @@ class PriorisationIntegrationTest extends ApiTest {
     @Test
     void wsjfTrieLeBacklogEtEnregistreLeScore() throws Exception {
         Compte po = compte();
+        Compte dev = compte();
         long projetId = creerProjet(po);
+        ajouter(po, projetId, dev, "DEVELOPER");
         // WSJF : (2+2+2)/8 = 0.75 ; (8+5+2)/5 = 3 ; (5+5+5)/3 = 5
-        long faible = story(po, projetId, "Faible", 8, """
+        long faible = story(po, dev, projetId, "Faible", 8, """
                 {"valeurMetier":2,"urgence":2,"reductionRisque":2}""");
-        long moyenne = story(po, projetId, "Moyenne", 5, """
+        long moyenne = story(po, dev, projetId, "Moyenne", 5, """
                 {"valeurMetier":8,"urgence":5,"reductionRisque":2}""");
-        long forte = story(po, projetId, "Forte", 3, """
+        long forte = story(po, dev, projetId, "Forte", 3, """
                 {"valeurMetier":5,"urgence":5,"reductionRisque":5}""");
 
         appel(po, post("/api/projets/" + projetId + "/backlog/prioriser?technique=WSJF"), null)
@@ -49,10 +52,12 @@ class PriorisationIntegrationTest extends ApiTest {
     @Test
     void moscowPasseAvantLaValeur() throws Exception {
         Compte po = compte();
+        Compte dev = compte();
         long projetId = creerProjet(po);
-        long could = story(po, projetId, "Could", 3, """
+        ajouter(po, projetId, dev, "DEVELOPER");
+        long could = story(po, dev, projetId, "Could", 3, """
                 {"valeurMetier":10,"moscow":"COULD_HAVE"}""");
-        long must = story(po, projetId, "Must", 3, """
+        long must = story(po, dev, projetId, "Must", 3, """
                 {"valeurMetier":1,"moscow":"MUST_HAVE"}""");
 
         appel(po, post("/api/projets/" + projetId + "/backlog/prioriser?technique=MOSCOW"), null)
@@ -78,6 +83,9 @@ class PriorisationIntegrationTest extends ApiTest {
                 {"valeurMetier":5}""").andExpect(status().isForbidden());
         appel(dev, post("/api/projets/" + projetId + "/backlog/prioriser?technique=WSJF"), null)
                 .andExpect(status().isForbidden());
+        // Le Product Owner n'estime pas → 403
+        appel(po, patch("/api/user-stories/" + id + "/estimation"), """
+                {"storyPoints":5}""").andExpect(status().isForbidden());
         // Technique inconnue → 400
         appel(po, post("/api/projets/" + projetId + "/backlog/prioriser?technique=INCONNUE"), null)
                 .andExpect(status().isBadRequest());
