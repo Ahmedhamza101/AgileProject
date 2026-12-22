@@ -26,9 +26,19 @@ Controller  →  Service  →  Repository  →  base de données
 | `common` | `ApiException`, `GlobalExceptionHandler`, `ErrorResponse`, enum `Statut` |
 | `config` | `SecurityConfig`, `DataSeeder` (données de démo) |
 
+**Cycle de vie des beans**
+
+| Mécanisme | Où | Rôle |
+|---|---|---|
+| `@PostConstruct` | `JwtService` | Refuse de démarrer si le secret JWT est trop court |
+| `@PostConstruct` | `PrioritizationRegistry` | Range les stratégies par technique, refuse les doublons |
+| `@PostConstruct` / `@PreDestroy` | `DataSeeder` | Crée les données de démo / journalise l'arrêt |
+| `BeanPostProcessor` | `StrategyLoggingPostProcessor` | Journalise chaque stratégie de priorisation créée par Spring |
+
 **Règles communes**
 
-- L'API n'expose **jamais d'entité** : uniquement des DTO (records Java), convertis par MapStruct.
+- Chaque service est une **interface** (`ProjetService`) avec son implémentation (`ProjetServiceImpl`) : le controller ne dépend que de l'interface (principe DIP), et toutes les dépendances sont injectées par le constructeur.
+- L'API n'expose **jamais d'entité** : uniquement des DTO (records Java), convertis par MapStruct. Les mises à jour passent aussi par MapStruct (`@MappingTarget`), et la saisie des facteurs est partielle (`NullValuePropertyMappingStrategy.IGNORE`).
 - Les règles métier simples sont dans les entités (`Projet.ajouterMembre`, `UserStory.changerStatut`, `Sprint.cloturer`, `Task.assigner`…), les règles qui demandent la base sont dans les services.
 - Toutes les erreurs passent par `ApiException` et le `GlobalExceptionHandler`, qui renvoie un `ErrorResponse` (code, message, chemin, erreurs par champ).
 
@@ -132,6 +142,8 @@ Tables créées par Hibernate (`ddl-auto: update` en dev) :
 | `sprint` | Sprints (PLANNED, ACTIVE, CLOSED) | → `projet` |
 | `task` | Tâches | → `user_story`, → `utilisateur` (assigné, facultatif) |
 
+Index (performance) : sur toutes les clés étrangères (PostgreSQL ne les crée pas tout seul) et sur les statuts filtrés : `idx_us_backlog_statut`, `idx_us_epic`, `idx_us_sprint`, `idx_task_story`, `idx_task_assigne_statut`, `idx_sprint_projet_statut`, `idx_epic_backlog`, `idx_membre_utilisateur`.
+
 Suppressions : supprimer un projet supprime tout son contenu ; supprimer une user story supprime ses tâches ; supprimer un epic délie ses user stories.
 
 ## 5. Profils et configuration
@@ -143,8 +155,10 @@ Suppressions : supprimer un projet supprime tout son contenu ; supprimer une use
 
 ## 6. Tests
 
-`mvnw test` lance 50 tests :
+`mvnw test` lance 58 tests :
 
+- **Tests unitaires avec Mockito** (`AuthServiceTest`, `PriorisationServiceTest`) : le service est testé seul, ses repositories et dépendances sont simulés (`@Mock`, `when/thenReturn`, `verify`).
+- **Test de repository** (`ProjetMembreRepositoryTest`, `@DataJpaTest`) : query methods sur une base H2, sans services ni sécurité.
 - **Tests d'intégration** (`*IntegrationTest`) : vraie chaîne de sécurité, vraie base H2, appels HTTP avec MockMvc. La classe commune `ApiTest` crée des comptes, des projets et envoie le jeton.
 - **Tests unitaires** : formules de priorisation, registre des stratégies, `JwtService`, règles des entités.
 - **Scénario Postman** : `docs/postman/` (47 requêtes avec scripts de test, voir son `README.md`).

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(indexes = @Index(name = "idx_epic_backlog", columnList = "backlog_id"))
 @Getter
 @Setter
 @NoArgsConstructor

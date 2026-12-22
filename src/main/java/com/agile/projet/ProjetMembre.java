@@ -12,7 +12,8 @@ import java.time.LocalDate;
 // Lien entre un projet et un utilisateur, avec son rôle dans ce projet
 @Entity
 @Table(name = "projet_membre",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"projet_id", "utilisateur_id"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"projet_id", "utilisateur_id"}),
+        indexes = @Index(name = "idx_membre_utilisateur", columnList = "utilisateur_id"))
 @Getter
 @Setter
 @NoArgsConstructor
