@@ -1,12 +1,19 @@
 package com.agile.userstory;
 
+import com.agile.auth.Role;
 import com.agile.common.ApiException;
 import com.agile.common.Statut;
 import com.agile.epic.Epic;
 import com.agile.epic.EpicRepository;
 import com.agile.projet.ProductBacklog;
 import com.agile.projet.ProductBacklogRepository;
-import com.agile.userstory.dto.*;
+import com.agile.projet.ProjetAccessService;
+import com.agile.userstory.dto.StoryCreateRequest;
+import com.agile.userstory.dto.StoryEstimateRequest;
+import com.agile.userstory.dto.StoryResponse;
+import com.agile.userstory.dto.StoryStatusRequest;
+import com.agile.userstory.dto.StorySummary;
+import com.agile.userstory.dto.StoryUpdateRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,7 +25,7 @@ import java.util.Set;
 
 @Service
 @Transactional
-@RequiredArgsConstructor // constructor injection for the final fields
+@RequiredArgsConstructor
 public class UserStoryServiceImpl implements UserStoryService {
 
     private static final Set<Integer> FIBONACCI = Set.of(1, 2, 3, 5, 8, 13, 21);
@@ -27,9 +34,11 @@ public class UserStoryServiceImpl implements UserStoryService {
     private final ProductBacklogRepository backlogRepository;
     private final EpicRepository epicRepository;
     private final UserStoryMapper mapper;
+    private final ProjetAccessService access;
 
     @Override
     public StoryResponse creer(Long projetId, StoryCreateRequest req) {
+        access.verifierRole(projetId, Role.PRODUCT_OWNER); // D6: only the PO creates
         UserStory us = new UserStory();
         us.setBacklog(chargerBacklog(projetId));
         us.setTitre(req.titre());
@@ -41,7 +50,7 @@ public class UserStoryServiceImpl implements UserStoryService {
 
     @Override
     public StoryResponse modifier(Long id, StoryUpdateRequest req) {
-        UserStory us = charger(id);
+        UserStory us = charger(id, Role.PRODUCT_OWNER);
         us.setTitre(req.titre());
         us.setDescription(req.description());
         remplacerCriteres(us, req.criteresAcceptation());
@@ -51,19 +60,20 @@ public class UserStoryServiceImpl implements UserStoryService {
 
     @Override
     public void supprimer(Long id) {
-        userStoryRepository.delete(charger(id)); // tasks are deleted by cascade (D18)
+        userStoryRepository.delete(charger(id, Role.PRODUCT_OWNER)); // tasks deleted by cascade (D18)
     }
 
     @Override
     @Transactional(readOnly = true)
     public StoryResponse consulter(Long id) {
-        return mapper.toResponse(charger(id));
+        return mapper.toResponse(charger(id)); // any member of the project
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<StorySummary> lister(Long projetId, Statut statut, Long epicId,
                                      Long sprintId, boolean sansSprint, String q, Pageable pageable) {
+        access.verifierMembre(projetId);
         Long backlogId = chargerBacklog(projetId).getId();
         String recherche = "%" + (q == null ? "" : q.trim().toLowerCase()) + "%";
         return userStoryRepository
@@ -73,7 +83,7 @@ public class UserStoryServiceImpl implements UserStoryService {
 
     @Override
     public StoryResponse changerStatut(Long id, StoryStatusRequest req) {
-        UserStory us = charger(id);
+        UserStory us = charger(id); // D6: PO, SM and DEV may all change the status
         us.changerStatut(req.statut()); // the entity enforces the "all tasks DONE" rule (D24)
         return mapper.toResponse(us);
     }
@@ -83,16 +93,19 @@ public class UserStoryServiceImpl implements UserStoryService {
         if (!FIBONACCI.contains(req.storyPoints())) {
             throw ApiException.badRequest("Les story points doivent suivre Fibonacci : " + FIBONACCI);
         }
-        UserStory us = charger(id);
+        UserStory us = charger(id, Role.SCRUM_MASTER, Role.DEVELOPER); // D25: the team estimates
         us.setStoryPoints(req.storyPoints());
         return mapper.toResponse(us);
     }
 
     // ----- helpers -----
 
-    private UserStory charger(Long id) {
-        return userStoryRepository.findByIdAvecBacklog(id)
+    // Loads the story, then checks the caller's role in ITS project (no role given = any member)
+    private UserStory charger(Long id, Role... roles) {
+        UserStory us = userStoryRepository.findByIdAvecBacklog(id)
                 .orElseThrow(() -> ApiException.notFound("User Story introuvable : " + id));
+        access.verifierRole(us.getBacklog().getProjet().getId(), roles);
+        return us;
     }
 
     private ProductBacklog chargerBacklog(Long projetId) {
